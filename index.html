@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Installation sur l'écran d'accueil (iPhone) et dans le Dock (Mac) -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -546,6 +546,180 @@
   /* ---------- Mise à jour ---------- */
   .bandeau-maj { background: var(--accent-fond); color: var(--accent); }
   .bandeau-maj .lien { color: var(--accent); font-weight: 600; }
+
+  /* =====================================================================
+     VERSION IPHONE (écrans étroits)
+     ===================================================================== */
+  .tabbar, .soldes-m, .feuille-b, .voile { display: none; }
+  @media (max-width: 760px) {
+    body { font-size: 15px; }
+    input, select, textarea, .f-champ { font-size: 16px !important; }   /* évite le zoom automatique de l'iPhone */
+    .side { display: none; }
+    main { padding: env(safe-area-inset-top) 16px calc(84px + env(safe-area-inset-bottom)); }
+    .bandeau, .panneau { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+    .soldes-m { display: flex; gap: 16px; padding: 10px 0 0; color: var(--doux); font-size: 13px; }
+    .soldes-m .solde { display: flex; gap: 6px; align-items: baseline; }
+    .soldes-m .val { color: var(--encre); font-weight: 600; }
+    .tete { padding: 8px 0 12px; border-bottom: 0; }
+    .tete h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+    .droite-t { margin-left: 0; width: 100%; }
+    .btn { min-height: 44px; }
+    .lien { padding: 10px 8px; }
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+    /* Barre d'onglets */
+    .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+              padding: 6px 4px env(safe-area-inset-bottom); background: color-mix(in srgb, var(--surface) 92%, transparent);
+              -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--trait); }
+    .tabbar button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+                     min-height: 50px; padding: 4px 0 6px; border: 0; background: none; color: var(--pale); font: inherit; font-size: 11px; font-weight: 500; }
+    .tabbar button svg { width: 24px; height: 24px; }
+    .tabbar button[aria-current=page] { color: var(--accent); }
+    .tb-badge { position: absolute; top: 0; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+                background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; box-sizing: border-box; }
+    .tb-point { position: absolute; top: 3px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+
+    /* Inbox : lignes à toucher */
+    #o-inbox .tete .droite-t { justify-content: flex-start; }
+    .jour { padding: 18px 0 6px; font-size: 13px; }
+    .rm { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--trait); }
+    .rm-zone { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 0;
+               background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+    .rm-zone:active { background: var(--survol); }
+    .rm .ico, .rm .ico .rond { width: 40px; height: 40px; }
+    .rm .ico .rond svg { width: 19px; height: 19px; }
+    .rm-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .rm-nom { display: flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+    .rm-nom > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+    .rm-nb { color: var(--doux); font-weight: 500; }
+    .rm-cat { font-size: 13px; color: var(--pale); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rm-cat.suggere { color: var(--accent); font-weight: 500; }
+    .rm-mois { color: var(--doux); font-weight: 400; }
+    .rm-montant { font-weight: 600; white-space: nowrap; padding-left: 4px; }
+    .rm-ok { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--accent); background: var(--accent-fond);
+             color: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .rm-ok:active { background: var(--accent); color: #fff; }
+    .rm-ok svg { width: 22px; height: 22px; stroke-width: 2.5; }
+
+    /* Feuille qui monte du bas */
+    body.bloque { overflow: hidden; }
+    .voile:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .35); }
+    .feuille-b:not([hidden]) { display: flex; }
+    .feuille-b { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; flex-direction: column;
+                 max-height: calc(100dvh - 40px - env(safe-area-inset-top)); background: var(--surface);
+                 border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .18);
+                 transform: translateY(100%); transition: transform .22s ease-out; }
+    .feuille-b.ouverte { transform: none; }
+    @media (prefers-reduced-motion: reduce) { .feuille-b { transition: none; } }
+    .f-poignee { width: 38px; height: 5px; border-radius: 3px; background: var(--trait-fort); margin: 8px auto 2px; flex: none; }
+    .f-tete { display: flex; align-items: center; padding: 4px 8px 4px 16px; flex: none; }
+    .f-tete h2 { flex: 1; margin: 0; font-size: 17px; }
+    .f-fermer { width: 44px; height: 44px; }
+    .f-fermer svg { width: 20px; height: 20px; }
+    .f-corps { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px 20px; overscroll-behavior: contain; }
+    .f-pied { flex: none; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--trait); background: var(--surface); }
+    .f-valider { width: 100%; height: 50px; font-size: 16px; border-radius: 12px; }
+    .f-resume { display: flex; gap: 12px; align-items: flex-start; padding: 6px 0 12px; }
+    .f-resume .ico, .f-resume .ico .rond { width: 44px; height: 44px; }
+    .f-resume .ico .rond svg { width: 20px; height: 20px; }
+    .f-infos { flex: 1; min-width: 0; }
+    .f-nom { font-size: 17px; font-weight: 700; }
+    .f-brut { font-size: 12px; color: var(--pale); overflow-wrap: anywhere; margin-top: 2px; }
+    .f-date { font-size: 13px; margin-top: 4px; }
+    .f-cat-choisie { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--accent); }
+    .f-cat-choisie.vide { color: var(--pale); font-weight: 500; }
+    .f-montant { font-size: 19px; font-weight: 700; white-space: nowrap; }
+    .f-groupe { border-radius: 10px; background: var(--survol); padding: 4px 12px; margin-bottom: 4px; }
+    .f-g-l { display: flex; gap: 10px; padding: 6px 0; font-size: 13px; }
+    .f-g-l + .f-g-l { border-top: 1px solid var(--trait); }
+    .f-g-lib { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--doux); }
+    .f-titre { font-size: 13px; font-weight: 600; color: var(--doux); margin: 16px 0 8px; }
+    .f-champ { width: 100%; height: 44px !important; border-radius: 10px !important; box-sizing: border-box; }
+    .f-puces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .f-puce { height: 40px; border: 1px solid var(--trait); border-radius: 10px; background: var(--surface); font: inherit; font-size: 14px; color: var(--encre); }
+    .f-puce[aria-checked=true] { background: var(--encre); color: var(--surface); border-color: var(--encre); font-weight: 600; }
+    .f-cats { margin-top: 6px; }
+    .f-inter { display: flex; align-items: center; gap: 8px; padding: 14px 0 4px; font-size: 12px; font-weight: 600; color: var(--doux); }
+    .f-opt { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 8px; margin: 0 -8px;
+             border: 0; border-radius: 10px; background: none; font: inherit; color: inherit; text-align: left; box-sizing: content-box; }
+    .f-opt:active { background: var(--survol); }
+    .f-opt.choisie { background: var(--accent-fond); }
+    .f-opt .rond { width: 30px; height: 30px; }
+    .f-opt .rond svg { width: 15px; height: 15px; }
+    .f-opt-n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .f-opt-c { color: var(--pale); font-size: 13px; white-space: nowrap; }
+    .f-coche { width: 22px; height: 22px; color: var(--accent); visibility: hidden; flex: none; }
+    .f-coche svg { width: 22px; height: 22px; stroke-width: 2.5; }
+    .f-opt.choisie .f-coche { visibility: visible; }
+    .f-soldes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .f-soldes .solde { display: flex; flex-direction: column; padding: 12px; border-radius: 12px; background: var(--survol); }
+    .f-soldes .nom { font-size: 13px; color: var(--doux); }
+    .f-soldes .val { font-size: 18px; font-weight: 700; }
+    .f-sync { font-size: 13px; color: var(--doux); line-height: 1.6; }
+    .f-sync b { display: block; color: var(--encre); }
+    .f-sync b.attention { color: var(--accent); }
+    .f-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .f-action { height: 48px; border-radius: 12px; font-size: 15px; }
+    .f-action svg { width: 18px; height: 18px; }
+    .f-liens { border-radius: 12px; background: var(--survol); overflow: hidden; }
+    .f-lien { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 14px; border: 0;
+              background: none; font: inherit; font-size: 15px; color: var(--encre); text-align: left; }
+    .f-lien + .f-lien { border-top: 1px solid var(--trait); }
+    .f-lien span { flex: 1; }
+    .f-lien svg { width: 20px; height: 20px; color: var(--doux); }
+
+    /* Fenêtres de choix restantes (mois, icônes) : au-dessus de la barre d'onglets */
+    .pop.feuille { z-index: 60; padding-bottom: env(safe-area-inset-bottom); max-height: 70dvh; }
+
+    /* Opérations : une carte par ligne */
+    .filtres { gap: 8px; }
+    .filtres input[type=search] { flex: 1 1 100%; height: 44px; }
+    .filtres select, .filtres input[type=date] { flex: 1 1 calc(50% - 4px); height: 44px; }
+    #o-liste .bloc { border: 0; }
+    #o-liste table, #o-liste tbody, #o-liste td { display: block; }
+    #o-liste thead { display: none; }
+    #o-liste tbody tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center;
+                        padding: 12px 0; border-bottom: 1px solid var(--trait); }
+    #o-liste tbody tr:hover { background: none; }
+    #o-liste td { padding: 0; border: 0; white-space: normal; }
+    #o-liste td.lib { grid-column: 1 / 4; grid-row: 1; max-width: none; font-weight: 600; overflow-wrap: anywhere; }
+    #o-liste td.m { grid-column: 4; grid-row: 1; white-space: nowrap; }
+    #o-liste td:nth-child(1) { grid-column: 1; grid-row: 2; font-size: 13px; }
+    #o-liste td.cat { grid-column: 2; grid-row: 2; font-size: 13px; }
+    #o-liste td:nth-child(4) { grid-column: 3; grid-row: 2; }
+    #o-liste td.col-s { display: none; }
+    #o-liste td:last-child { grid-column: 1 / -1; grid-row: 3; text-align: left; margin: 2px 0 0 -8px; }
+    #o-liste .note-l { font-weight: 400; white-space: normal; }
+
+    /* Filtres repliés */
+    .btn-filtres { display: inline-flex !important; flex: 0 0 auto; height: 44px; }
+    .filtres input[type=search] { flex: 1 1 0; }
+    .filtres:not(.ouverts) > :not(input[type=search]):not(.btn-filtres) { display: none; }
+    /* Bandeaux plus discrets */
+    .bandeau { font-size: 12px; padding-top: 4px; padding-bottom: 4px; }
+    .bandeau span { display: none; }
+    .bandeau .lien { padding: 8px 4px; }
+    /* Budgets, analyse, catégories */
+    .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    #bu-kpis { grid-template-columns: 1fr 1fr; }
+    .kpi { padding: 8px 10px; }
+    .kpi .lab { font-size: 12px; }
+    .kpi .val { font-size: 17px; }
+    .kpi .delta { font-size: 11px; }
+    #o-analyse .outils .aide { display: none; }
+    #o-analyse .outils select { flex: 1; }
+    .bu-l { padding: 14px 0; }
+    .montant-b { padding: 10px 4px; }
+    .mois-nav .btn-ico { width: 44px; height: 44px; }
+    .tete .aide { display: none; }
+    .seg button { height: 40px; }
+    .cat-l, .sous-l { flex-wrap: wrap; min-height: 48px; }
+    .cat-l .n, .sous-l .n { flex: 1 1 60%; }
+    .ajout-l { padding-left: 16px; }
+    .ajout-l input, .ajout-l .btn { height: 44px; }
+    .reglage .rangee .btn, .reglage .rangee label.btn { flex: 1 1 auto; }
+  }
+  @media (min-width: 761px) { .btn-filtres { display: none !important; } }
 </style>
 </head>
 <body>
@@ -564,7 +738,6 @@
   <button class="btn btn-p" id="btn-import" aria-expanded="false" aria-controls="panneau-import">Importer un CSV</button>
   <div class="sync-boutons">
     <label class="btn" for="recuperer-fichier" data-ico="cloud-download" title="Prendre la dernière version du classeur et la fusionner avec cet appareil">Récupérer</label>
-    <input type="file" id="recuperer-fichier" class="cache-visuel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
     <button class="btn" id="publier" data-ico="cloud-upload" title="Faire de la version de cet appareil la nouvelle version de référence">Publier</button>
   </div>
   <div class="sync-info" id="sync-info"></div>
@@ -572,6 +745,7 @@
 </aside>
 
 <main>
+  <div class="soldes-m num" id="soldes-m"></div>
   <div class="bandeau bandeau-maj" id="bandeau-maj" hidden>
     <strong>Nouvelle version disponible</strong>
     <span>Elle ne sera utilisée qu'après ton accord.</span>
@@ -597,7 +771,6 @@
     <div class="msg" id="imp-msg" role="status"></div>
   </div>
 
-<main>
   <!-- ===== À traiter ===== -->
   <section id="o-inbox" role="tabpanel" aria-label="À traiter">
     <header class="tete">
@@ -693,6 +866,7 @@
     <header class="tete"><h1>Transactions</h1></header>
     <div class="filtres">
       <input type="search" id="f-texte" placeholder="Rechercher un libellé" aria-label="Rechercher un libellé">
+      <button class="btn btn-filtres" id="btn-filtres" type="button" aria-expanded="false">Filtres</button>
       <select id="f-compte" aria-label="Compte"></select>
       <select id="f-cat" aria-label="Catégorie"></select>
       <select id="f-type" aria-label="Type">
@@ -796,6 +970,18 @@
 
 <div class="pop" id="pop" hidden></div>
 <datalist id="palette"><option value="#4f7cf1"></option><option value="#ffa41b"></option><option value="#19c3c0"></option><option value="#f2416b"></option><option value="#22b867"></option><option value="#86cdf5"></option><option value="#6c73b8"></option><option value="#c39ad6"></option><option value="#ff8bbf"></option><option value="#f4b07c"></option><option value="#9aa2ab"></option></datalist>
+<input type="file" id="recuperer-fichier" class="cache-visuel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+
+<!-- ===== iPhone : barre d'onglets en bas, voile et feuille ===== -->
+<nav class="tabbar" aria-label="Sections">
+  <button type="button" data-o="inbox" data-ico="inbox"><span>À traiter</span><span class="tb-badge num" id="tb-badge" hidden></span></button>
+  <button type="button" data-o="budgets" data-ico="target"><span>Budgets</span></button>
+  <button type="button" data-o="analyse" data-ico="chart-column"><span>Analyse</span></button>
+  <button type="button" data-o="liste" data-ico="list"><span>Transactions</span></button>
+  <button type="button" id="tb-plus" data-ico="ellipsis"><span>Plus</span><span class="tb-point" id="tb-point" hidden></span></button>
+</nav>
+<div class="voile" id="voile" hidden></div>
+<div class="feuille-b" id="feuille" role="dialog" aria-modal="true" aria-labelledby="feuille-titre" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -1662,11 +1848,15 @@ function ouvrirOnglet(nom) {
     b.setAttribute("aria-selected", String(actif));
     $("o-" + b.dataset.o).hidden = !actif;
   });
+  document.querySelectorAll(".tabbar button[data-o]").forEach((b) => {
+    if (b.dataset.o === nom) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   window.scrollTo(0, 0);
   if (nom === "analyse") afficherAnalyse();
   if (nom === "budgets") afficherBudgets();
 }
 document.querySelectorAll(".onglets button").forEach((b) => b.addEventListener("click", () => ouvrirOnglet(b.dataset.o)));
+document.querySelectorAll(".tabbar button[data-o]").forEach((b) => b.addEventListener("click", () => { fermerFeuille(); ouvrirOnglet(b.dataset.o); }));
 
 /* =====================================================================
    9. SOLDES (dans la barre du haut)
@@ -1682,6 +1872,7 @@ function afficherSoldes() {
     s.append(el("span", "nom", nom), el("span", "val", derniere ? montantTexte(derniere.solde) : "—"));
     zone.append(s);
   });
+  $("soldes-m").replaceChildren(...[...zone.children].map((n) => n.cloneNode(true)));
 }
 
 /* =====================================================================
@@ -2090,6 +2281,8 @@ function afficherInbox() {
   const aTraiter = toutes.filter((t) => t.statut === "a_traiter");
   $("inbox-compteur").textContent = aTraiter.length;
   $("inbox-compteur").classList.toggle("actif", aTraiter.length > 0);
+  $("tb-badge").textContent = aTraiter.length;
+  $("tb-badge").hidden = !aTraiter.length;
   $("inbox-nb").textContent = aTraiter.length ? aTraiter.length + " transaction" + (aTraiter.length > 1 ? "s" : "") : "";
   $("clavier").hidden = !aTraiter.length;
   if (!aTraiter.length) {
@@ -2106,14 +2299,14 @@ function afficherInbox() {
     if (date !== jourPrecedent) { zone.append(el("div", "jour", jourLong(date))); jourPrecedent = date; }
     zone.append(noeud);
   };
-  if (!$("regrouper").checked) { items.forEach((x) => ajouter(x.t.date, ligneInbox(x))); return; }
+  if (!$("regrouper").checked) { items.forEach((x) => ajouter(x.t.date, estMobile() ? ligneMobile([x]) : ligneInbox(x))); return; }
   const groupes = new Map();
   items.forEach((x) => {
     const cle = x.t.compte + "|" + cleLibelle(x.t.libelle) + (x.t.montant < 0 ? "-" : "+");
     if (!groupes.has(cle)) groupes.set(cle, []);
     groupes.get(cle).push(x);
   });
-  groupes.forEach((g, cle) => ajouter(g[0].t.date, g.length === 1 ? ligneInbox(g[0]) : blocGroupe(cle, g)));
+  groupes.forEach((g, cle) => ajouter(g[0].t.date, estMobile() ? ligneMobile(g) : g.length === 1 ? ligneInbox(g[0]) : blocGroupe(cle, g)));
 }
 
 // Flèches haut et bas : passer d'une transaction à l'autre
@@ -2833,10 +3026,283 @@ async function afficherInfoSync() {
   const ligne1 = el("b", aPublier || reglages ? "attention" : "",
     aPublier ? aPublier + " changement" + (aPublier > 1 ? "s" : "") + " à publier" + (reglages ? " (+ réglages)" : "")
       : reglages ? "Réglages à publier" : toutes.length ? "Rien à publier" : "");
+  $("tb-point").hidden = !(aPublier || reglages);
   info.replaceChildren(ligne1,
     document.createTextNode("Récupéré " + ilYA(await lireLocal("derniereRecuperation"))), el("br"),
     document.createTextNode("Publié " + ilYA(await lireLocal("dernierePublication"))));
 }
+
+
+/* =====================================================================
+   VERSION IPHONE
+   Sur un écran étroit : barre d'onglets en bas, lignes simples à toucher,
+   validation d'un geste (✓) quand la suggestion est bonne, et une fiche
+   qui monte du bas pour choisir catégorie, mois et note.
+   ===================================================================== */
+const requeteMobile = window.matchMedia("(max-width: 760px)");
+const estMobile = () => requeteMobile.matches;
+requeteMobile.addEventListener("change", () => { fermerFeuille(); fermerPop(); afficherInbox(); });
+
+// ----- Feuille qui monte du bas de l'écran -----
+let feuilleRetour = null;
+function ouvrirFeuille(titre, corps, pied) {
+  fermerPop();
+  const f = $("feuille");
+  feuilleRetour = document.activeElement;
+  const tete = el("div", "f-tete");
+  const h = el("h2", "", titre);
+  h.id = "feuille-titre";
+  const fermer = el("button", "btn-ico f-fermer");
+  fermer.type = "button";
+  fermer.setAttribute("aria-label", "Fermer");
+  fermer.append(icone("x"));
+  fermer.addEventListener("click", () => fermerFeuille(true));
+  tete.append(h, fermer);
+  f.replaceChildren(el("div", "f-poignee"), tete, corps);
+  if (pied) f.append(pied);
+  f.hidden = false;
+  $("voile").hidden = false;
+  document.body.classList.add("bloque");
+  requestAnimationFrame(() => f.classList.add("ouverte"));
+}
+function fermerFeuille(rendreFocus) {
+  const f = $("feuille");
+  if (f.hidden) return;
+  f.classList.remove("ouverte");
+  f.hidden = true;
+  f.replaceChildren();
+  $("voile").hidden = true;
+  document.body.classList.remove("bloque");
+  if (rendreFocus && feuilleRetour && document.contains(feuilleRetour)) feuilleRetour.focus();
+}
+$("voile").addEventListener("click", () => fermerFeuille(true));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("feuille").hidden) fermerFeuille(true); });
+
+// Suggestion la plus fréquente parmi plusieurs opérations
+function suggestionGroupe(items) {
+  const votes = new Map();
+  items.forEach((x) => { if (x.sugg) votes.set(x.sugg, (votes.get(x.sugg) || 0) + 1); });
+  let sugg = "", max = 0;
+  votes.forEach((n, id) => { if (n > max) { sugg = id; max = n; } });
+  return sugg;
+}
+
+// ----- Ligne de l'inbox sur iPhone -----
+function ligneMobile(items) {
+  const t = items[0].t, n = items.length;
+  const sugg = suggestionGroupe(items);
+  const total = items.reduce((s, x) => s + x.t.montant, 0);
+  const x = indexSous.get(sugg);
+  const r = el("div", "rm");
+  const zone = el("button", "rm-zone");
+  zone.type = "button";
+  const ico = el("span", "ico" + (x ? "" : " ico-vide"));
+  if (x) ico.append(rondSous(sugg));
+  const texte = el("span", "rm-texte");
+  const nom = el("span", "rm-nom");
+  nom.append(el("span", "", nomMarchand(t.libelle)));
+  if (n > 1) nom.append(el("span", "rm-nb", "× " + n));
+  if (t.compte !== COMPTES[0]) nom.append(el("span", "tag", t.compte));
+  const cat = el("span", "rm-cat" + (x ? " suggere" : ""), x ? x.sous.nom + " ?" : "Choisir une catégorie");
+  const m = mb(t);
+  if (m !== t.date.slice(0, 7)) cat.append(el("span", "rm-mois", " · budget " + MOIS_COURT[+m.slice(5, 7) - 1]));
+  texte.append(nom, cat);
+  zone.append(ico, texte, el("span", "rm-montant num" + (total > 0 ? " pos" : ""), montantTexte(total)));
+  zone.setAttribute("aria-label", nomMarchand(t.libelle) + ", " + montantTexte(total) + (x ? ", suggestion " + x.sous.nom : "") + ". Ouvrir la fiche");
+  zone.addEventListener("click", () => ficheTransaction(items));
+  r.append(zone);
+  // Valider la suggestion d'un geste
+  if (x) {
+    const ok = el("button", "rm-ok");
+    ok.type = "button";
+    ok.setAttribute("aria-label", "Valider : " + x.sous.nom);
+    ok.title = "Valider « " + x.sous.nom + " »";
+    ok.append(icone("check"));
+    ok.addEventListener("click", () => valider(items.map((y) => y.t.id), sugg, null, null, null));
+    r.append(ok);
+  }
+  return r;
+}
+
+// ----- Fiche d'une transaction (ou d'un groupe) -----
+function ficheTransaction(items) {
+  const liste = items.map((x) => x.t), t0 = liste[0], groupe = liste.length > 1;
+  const sugg = suggestionGroupe(items);
+  const etat = { valeur: sugg, mois: null };
+  const total = liste.reduce((s, t) => s + t.montant, 0);
+  const corps = el("div", "f-corps");
+
+  // Résumé
+  const resume = el("div", "f-resume");
+  const ico = el("span", "ico");
+  const nomCat = el("div", "f-cat-choisie");
+  const majResume = () => {
+    const x = indexSous.get(etat.valeur);
+    ico.className = "ico" + (x ? "" : " ico-vide");
+    ico.replaceChildren();
+    if (x) ico.append(rondSous(etat.valeur));
+    nomCat.textContent = x ? x.cat.nom + " › " + x.sous.nom + (etat.valeur === sugg ? " (suggestion)" : "") : "Aucune catégorie choisie";
+    nomCat.classList.toggle("vide", !x);
+  };
+  const infos = el("div", "f-infos");
+  infos.append(el("div", "f-nom", nomMarchand(t0.libelle) + (groupe ? " × " + liste.length : "")),
+    el("div", "f-brut", t0.libelle),
+    el("div", "f-date doux", groupe ? "Du " + dateTexte(liste[liste.length - 1].date) + " au " + dateTexte(liste[0].date)
+      : jourLong(t0.date) + ", " + t0.compte), nomCat);
+  resume.append(ico, infos, el("div", "f-montant num" + (total > 0 ? " pos" : ""), montantTexte(total)));
+  corps.append(resume);
+  if (groupe) {
+    const det = el("div", "f-groupe");
+    liste.forEach((t) => {
+      const l = el("div", "f-g-l");
+      l.append(el("span", "doux num", dateCourte(t.date)), el("span", "f-g-lib", t.libelle), el("span", "num", montantTexte(t.montant)));
+      det.append(l);
+    });
+    corps.append(det);
+  }
+
+  // Note
+  const champNote = el("input");
+  champNote.type = "text";
+  champNote.maxLength = 300;
+  champNote.value = groupe ? "" : (t0.note || "");
+  champNote.placeholder = groupe ? "Note pour ces " + liste.length + " opérations (facultatif)" : "Ajouter une note (facultatif)";
+  champNote.setAttribute("aria-label", "Note");
+  champNote.className = "f-champ";
+  corps.append(el("div", "f-titre", "Note"), champNote);
+
+  // Mois du budget
+  const defaut = mb(t0);
+  const puces = el("div", "f-puces");
+  puces.setAttribute("role", "radiogroup");
+  puces.setAttribute("aria-label", "Mois du budget");
+  const majPuces = () => puces.querySelectorAll("button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.m === (etat.mois || defaut))));
+  for (let k = -1; k <= 2; k++) {
+    const m = decalerMois(t0.date.slice(0, 7), k);
+    const b = el("button", "f-puce", capital(MOIS_COURT[+m.slice(5, 7) - 1]) + " " + m.slice(2, 4));
+    b.type = "button";
+    b.dataset.m = m;
+    b.setAttribute("role", "radio");
+    b.addEventListener("click", () => { etat.mois = m; majPuces(); });
+    puces.append(b);
+  }
+  majPuces();
+  corps.append(el("div", "f-titre", "Mois du budget"), puces);
+
+  // Catégorie : recherche, suggestion, récentes, puis toutes
+  const recherche = el("input");
+  recherche.type = "search";
+  recherche.placeholder = "Rechercher une catégorie";
+  recherche.setAttribute("aria-label", "Rechercher une catégorie");
+  recherche.className = "f-champ";
+  const zoneCats = el("div", "f-cats");
+  zoneCats.setAttribute("role", "listbox");
+  const option = (id, contexte) => {
+    const x = indexSous.get(id);
+    const b = el("button", "f-opt" + (id === etat.valeur ? " choisie" : ""));
+    b.type = "button";
+    b.setAttribute("role", "option");
+    b.setAttribute("aria-selected", String(id === etat.valeur));
+    const coche = el("span", "f-coche");
+    coche.append(icone("check"));
+    b.append(rondSous(id), el("span", "f-opt-n", x.sous.nom), el("span", "f-opt-c", contexte ?? x.cat.nom), coche);
+    b.addEventListener("click", () => {
+      etat.valeur = id;
+      zoneCats.querySelectorAll(".f-opt").forEach((o) => {
+        const c = o === b || o.dataset.id === id;
+        o.classList.toggle("choisie", c);
+        o.setAttribute("aria-selected", String(c));
+      });
+      majResume();
+      majPied();
+    });
+    b.dataset.id = id;
+    zoneCats.append(b);
+  };
+  const intertitre = (texte, cat) => {
+    const d = el("div", "f-inter");
+    if (cat) d.append(rond(cat.couleur, cat.icone, true));
+    d.append(document.createTextNode(texte));
+    zoneCats.append(d);
+  };
+  const rendre = () => {
+    const q = simplifier(recherche.value.trim());
+    zoneCats.replaceChildren();
+    if (!q) {
+      if (sugg && indexSous.has(sugg)) { intertitre("Suggestion"); option(sugg); }
+      const rec = recentes(5).filter((id) => id !== sugg);
+      if (rec.length) { intertitre("Récentes"); rec.forEach((id) => option(id)); }
+      categories.forEach((c) => { intertitre(c.nom, c); c.sous.forEach((x) => option(x.id, "")); });
+    } else {
+      let n = 0;
+      categories.forEach((c) => c.sous.forEach((x) => {
+        if (simplifier(x.nom).includes(q) || simplifier(c.nom).includes(q)) { option(x.id); n++; }
+      }));
+      if (!n) zoneCats.append(el("p", "vide", "Aucune catégorie ne correspond."));
+    }
+  };
+  recherche.addEventListener("input", rendre);
+  corps.append(el("div", "f-titre", "Catégorie"), recherche, zoneCats);
+  rendre();
+
+  // Bouton de validation, toujours visible en bas
+  const pied = el("div", "f-pied");
+  const ok = el("button", "btn btn-p f-valider");
+  ok.type = "button";
+  const majPied = () => {
+    const x = indexSous.get(etat.valeur);
+    ok.disabled = !x;
+    ok.textContent = x ? (groupe ? "Valider les " + liste.length + " : " : "Valider : ") + x.sous.nom : "Choisis une catégorie";
+  };
+  ok.addEventListener("click", async () => {
+    if (!etat.valeur) return;
+    const note = champNote.value.trim();
+    fermerFeuille();
+    await valider(liste.map((t) => t.id), etat.valeur, groupe && !note ? null : note, null, etat.mois);
+  });
+  pied.append(ok);
+  majResume();
+  majPied();
+  ouvrirFeuille(groupe ? "Valider " + liste.length + " opérations" : "Valider l'opération", corps, pied);
+}
+
+// ----- Menu « Plus » : soldes, partage, import, réglages -----
+$("tb-plus").addEventListener("click", async () => {
+  const corps = el("div", "f-corps");
+  const soldes = el("div", "f-soldes num");
+  soldes.append(...[...$("soldes").children].map((n) => n.cloneNode(true)));
+  corps.append(el("div", "f-titre", "Soldes"), soldes);
+
+  corps.append(el("div", "f-titre", "Partager entre appareils"));
+  const info = el("div", "f-sync");
+  info.append(...[...$("sync-info").childNodes].map((n) => n.cloneNode(true)));
+  corps.append(info);
+  const boutons = el("div", "f-actions");
+  const recuperer = el("label", "btn f-action");
+  recuperer.htmlFor = "recuperer-fichier";
+  recuperer.append(icone("cloud-download"), "Récupérer");
+  recuperer.addEventListener("click", () => setTimeout(() => fermerFeuille(), 300));
+  const pub = el("button", "btn btn-p f-action");
+  pub.type = "button";
+  pub.append(icone("cloud-upload"), "Publier");
+  pub.addEventListener("click", async () => { fermerFeuille(); await publier(); });
+  boutons.append(recuperer, pub);
+  corps.append(boutons);
+
+  const liens = el("div", "f-liens");
+  const lien = (texte, ico, action) => {
+    const b = el("button", "f-lien");
+    b.type = "button";
+    b.append(icone(ico), el("span", "", texte), icone("chevron-right"));
+    b.addEventListener("click", () => { fermerFeuille(); action(); });
+    liens.append(b);
+  };
+  lien("Importer un relevé CSV", "file-up", () => { ouvrirOnglet("inbox"); basculerImport(true); });
+  lien("Catégories", "tags", () => ouvrirOnglet("cats"));
+  lien("Données et réglages", "database", () => ouvrirOnglet("donnees"));
+  corps.append(el("div", "f-titre", "Autres"), liens);
+  ouvrirFeuille("Plus", corps);
+});
 
 // ----- Récupérer : prendre la dernière version et la fusionner (ne supprime jamais rien) -----
 async function fusionner(r) {
@@ -3523,6 +3989,11 @@ $("f-reset").addEventListener("click", () => {
   appliquerFiltres();
 });
 $("plus").addEventListener("click", ajouterLignes);
+// iPhone : filtres repliés derrière un bouton
+$("btn-filtres").addEventListener("click", () => {
+  const ouverts = $("o-liste").querySelector(".filtres").classList.toggle("ouverts");
+  $("btn-filtres").setAttribute("aria-expanded", String(ouverts));
+});
 $("regrouper").addEventListener("change", afficherInbox);
 
 /* =====================================================================
@@ -3531,7 +4002,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-04.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-04.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
