@@ -530,13 +530,16 @@
   @media (max-width: 760px) { .hm-d-l { grid-template-columns: 56px minmax(0, 1fr) auto; } .hm-d-l .cat-c { display: none; } }
 
   /* ---------- Synchronisation ---------- */
-  #btn-sync { margin: 6px 10px 0; }
-  .sync-info { padding: 6px 10px 0; font-size: 12px; color: var(--pale); }
-  .sync-info.attention { color: var(--accent); font-weight: 600; }
+  .sync-boutons { display: flex; gap: 6px; margin: 6px 10px 0; }
+  .sync-boutons .btn { flex: 1; padding: 0 8px; }
+  .sync-boutons svg { width: 14px; height: 14px; }
+  .sync-info { padding: 6px 10px 0; font-size: 12px; color: var(--pale); line-height: 1.5; }
+  .sync-info b { display: block; font-weight: 600; }
+  .sync-info b.attention { color: var(--accent); }
   .panneau .etape { font-weight: 600; margin-right: 4px; }
   #sync-etape2 { margin-top: 10px; }
   @media (max-width: 760px) {
-    #btn-sync { order: 3; margin: 0; }
+    .sync-boutons { order: 3; margin: 0; }
     .sync-info { order: 3; padding: 0; }
   }
 </style>
@@ -555,7 +558,11 @@
     <button role="tab" data-o="donnees" data-ico="database" aria-selected="false"><span class="t">Données</span></button>
   </nav>
   <button class="btn btn-p" id="btn-import" aria-expanded="false" aria-controls="panneau-import">Importer un CSV</button>
-  <button class="btn" id="btn-sync" aria-expanded="false" aria-controls="panneau-sync">Synchroniser</button>
+  <div class="sync-boutons">
+    <label class="btn" for="recuperer-fichier" data-ico="cloud-download" title="Prendre la dernière version du classeur et la fusionner avec cet appareil">Récupérer</label>
+    <input type="file" id="recuperer-fichier" class="cache-visuel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <button class="btn" id="publier" data-ico="cloud-upload" title="Faire de la version de cet appareil la nouvelle version de référence">Publier</button>
+  </div>
   <div class="sync-info" id="sync-info"></div>
   <div class="soldes num" id="soldes"></div>
 </aside>
@@ -566,22 +573,6 @@
     <span>Données fictives. Tes vraies données ne sont pas touchées.</span>
     <button class="lien" id="demo-reinit">Réinitialiser</button>
     <button class="lien" id="demo-quitter">Quitter la démo</button>
-  </div>
-
-  <!-- Panneau de synchronisation (bouton « Synchroniser ») -->
-  <div class="panneau" id="panneau-sync" hidden>
-    <div class="rangee">
-      <span class="etape">1. Ouvre le classeur le plus récent de ton dossier iCloud Drive</span>
-      <label class="btn btn-p" for="sync-fichier">Choisir le classeur…</label>
-      <input type="file" id="sync-fichier" class="cache-visuel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-      <button class="btn" id="sync-premier">Je n'ai pas encore de classeur</button>
-      <button class="btn" id="sync-fermer">Fermer</button>
-    </div>
-    <div class="msg" id="sync-msg" role="status"></div>
-    <div class="rangee" id="sync-etape2" hidden>
-      <span class="etape">2. Enregistre le classeur fusionné dans ce même dossier</span>
-      <button class="btn btn-p" id="sync-enregistrer">Enregistrer le classeur</button>
-    </div>
   </div>
 
   <!-- Panneau d'import (s'ouvre avec le bouton « Importer un CSV ») -->
@@ -735,18 +726,20 @@
     <header class="tete"><h1>Données</h1></header>
     <div class="bloc">
       <div class="reglage">
-        <h2>Synchronisation entre appareils</h2>
-        <p>Chaque appareil garde sa copie. « Synchroniser » ouvre le dernier classeur de ton dossier iCloud Drive, fusionne
-          les deux copies (pour chaque transaction, la modification la plus récente l'emporte), puis enregistre un nouveau
-          classeur à mettre dans ce même dossier. Rien n'est jamais supprimé par une synchronisation.</p>
-        <div class="rangee"><button class="btn btn-p" id="sync-donnees">Synchroniser</button></div>
+        <h2>Partager entre appareils</h2>
+        <p>Chaque appareil garde sa copie. Le classeur rangé dans ton dossier iCloud Drive « Comptes » sert de version de référence.</p>
+        <p><b>Récupérer</b> : ouvre le classeur le plus récent du dossier. L'application prend ses nouveautés et garde ce que tu as
+          fait sur cet appareil sans l'avoir encore publié (pour chaque transaction, la modification la plus récente l'emporte).</p>
+        <p><b>Publier</b> : enregistre la version de cet appareil comme nouvelle référence. Range le classeur dans le dossier
+          « Comptes » (sur iPhone : Partager, puis « Enregistrer dans Fichiers »).</p>
+        <p>Routine conseillée : Récupérer avant de travailler, Publier après.</p>
       </div>
       <div class="reglage">
         <h2>Classeur Excel</h2>
-        <p>Transactions, synthèse mensuelle et catégories. Le classeur sert aussi de sauvegarde : « Restaurer »
-          remplace les données de ce navigateur par son contenu. Il est en clair : range-le dans un dossier protégé.</p>
+        <p>Transactions, synthèse mensuelle et catégories. « Restaurer » remplace toutes les données de cet appareil
+          par le contenu d'un classeur (à n'utiliser qu'en cas de problème : en temps normal, utilise Récupérer). Il est en clair : range-le dans un dossier protégé.</p>
         <div class="rangee">
-          <button class="btn btn-p" id="sauver">Télécharger le classeur</button>
+          <button class="btn" id="sauver">Télécharger une copie</button>
           <label class="btn" for="restaurer">Restaurer depuis un classeur…</label>
           <input type="file" id="restaurer" class="cache-visuel" accept=".xlsx,.json,application/json">
         </div>
@@ -1561,13 +1554,18 @@ const lireTout = () => requete(T_TRANS, "readonly", (s) => s.getAll());
 // garderDates : écrire les lignes telles quelles (restauration, synchronisation)
 const ecrireLignes = (lignes, garderDates) => requete(T_TRANS, "readwrite", (s) => {
   const maintenant = Date.now();
-  lignes.forEach((l) => s.put(garderDates ? l : { ...l, modifie: maintenant }));
+  // aPublier : changement fait sur cet appareil, pas encore publié
+  lignes.forEach((l) => s.put(garderDates ? l : { ...l, modifie: maintenant, aPublier: true }));
 });
 const viderTable = () => requete(T_TRANS, "readwrite", (s) => { s.clear(); });
 const remplacerTout = (lignes) => requete(T_TRANS, "readwrite", (s) => { s.clear(); lignes.forEach((l) => s.put(l)); });
 const lireReglage = async (cle) => { const r = await requete(T_REGL, "readonly", (s) => s.get(cle)); return r ? r.valeur : undefined; };
 const lireHorodatage = async (cle) => { const r = await requete(T_REGL, "readonly", (s) => s.get(cle)); return (r && r.modifie) || 0; };
-const ecrireReglage = (cle, valeur, modifie) => requete(T_REGL, "readwrite", (s) => { s.put({ cle, valeur, modifie: modifie || Date.now() }); });
+const ecrireReglage = (cle, valeur, modifie) => requete(T_REGL, "readwrite", (s) => {
+  s.put({ cle, valeur, modifie: modifie || Date.now() });
+  // Un réglage partagé modifié à la main est aussi un changement à publier
+  if (!modifie && ["categories", "budgets", "jourBascule", "debutInbox"].includes(cle)) s.put({ cle: "reglagesAPublier", valeur: true });
+});
 
 /* =====================================================================
    7. ÉTAT DE L'APPLICATION ET OUTILS D'AFFICHAGE
@@ -2796,47 +2794,50 @@ async function enregistrerClasseur(blob) {
   setTimeout(() => URL.revokeObjectURL(lien.href), 1000);
   return true;
 }
-async function noterSauvegarde() {
-  await requete(T_REGL, "readwrite", (s) => { s.put({ cle: "derniereSync", valeur: Date.now() }); });   // propre à cet appareil
-  await afficherInfoSync();
+
+// Réglages propres à cet appareil (jamais partagés)
+const lireLocal = async (cle) => { const r = await requete(T_REGL, "readonly", (s) => s.get(cle)); return r ? r.valeur : undefined; };
+const ecrireLocal = (cle, valeur) => requete(T_REGL, "readwrite", (s) => { s.put({ cle, valeur }); });
+
+function ilYA(ms) {
+  if (!ms) return "jamais";
+  const minutes = Math.round((Date.now() - ms) / 60000);
+  if (minutes < 1) return "à l'instant";
+  if (minutes < 60) return "il y a " + minutes + " min";
+  if (minutes < 1440) return "il y a " + Math.round(minutes / 60) + " h";
+  return "le " + dateTexte(new Date(ms).toISOString().slice(0, 10));
 }
+// État sous les boutons : mes changements à publier, dernières récupération et publication
 async function afficherInfoSync() {
-  const r = await requete(T_REGL, "readonly", (s) => s.get("derniereSync"));
-  const derniere = r ? r.valeur : 0;
-  const nonSync = toutes.filter((t) => (t.modifie || 0) > derniere).length;
+  const aPublier = toutes.filter((t) => t.aPublier).length;
+  const reglages = !!(await lireLocal("reglagesAPublier"));
   const info = $("sync-info");
-  if (!derniere) { info.textContent = toutes.length ? "Jamais synchronisé" : ""; info.className = "sync-info" + (toutes.length ? " attention" : ""); return; }
-  const minutes = Math.round((Date.now() - derniere) / 60000);
-  const quand = minutes < 1 ? "à l'instant" : minutes < 60 ? "il y a " + minutes + " min"
-    : minutes < 1440 ? "il y a " + Math.round(minutes / 60) + " h" : "le " + dateTexte(new Date(derniere).toISOString().slice(0, 10));
-  info.textContent = nonSync ? nonSync + " modification" + (nonSync > 1 ? "s" : "") + " à synchroniser" : "Synchronisé " + quand;
-  info.className = "sync-info" + (nonSync ? " attention" : "");
-  info.title = "Dernière synchronisation ou sauvegarde : " + new Date(derniere).toLocaleString("fr-FR");
+  const ligne1 = el("b", aPublier || reglages ? "attention" : "",
+    aPublier ? aPublier + " changement" + (aPublier > 1 ? "s" : "") + " à publier" + (reglages ? " (+ réglages)" : "")
+      : reglages ? "Réglages à publier" : toutes.length ? "Rien à publier" : "");
+  info.replaceChildren(ligne1,
+    document.createTextNode("Récupéré " + ilYA(await lireLocal("derniereRecuperation"))), el("br"),
+    document.createTextNode("Publié " + ilYA(await lireLocal("dernierePublication"))));
 }
 
-$("sauver").addEventListener("click", async () => {
-  if (await enregistrerClasseur(await fabriquerClasseur())) {
-    await noterSauvegarde();
-    toast("Classeur enregistré (" + toutes.length + " transactions)");
-  }
-});
-
-// Fusionne un classeur avec les données de cet appareil. Ne supprime jamais rien.
+// ----- Récupérer : prendre la dernière version et la fusionner (ne supprime jamais rien) -----
 async function fusionner(r) {
   const h = await horodatages(), hr = r.horodatages || {};
-  const distantes = new Map(r.transactions.map((t) => [t.id, t]));
   const locales = new Map(toutes.map((t) => [t.id, t]));
   const aEcrire = [];
-  let ajoutees = 0, misesAJour = 0;
+  let nouveautes = 0, reglagesMaj = false;
+  const pareil = (a, b) => a.statut === b.statut && (a.categorie || "") === (b.categorie || "") &&
+    (a.note || "") === (b.note || "") && (a.mois || "") === (b.mois || "");
   r.transactions.forEach((t) => {
     const l = locales.get(t.id);
-    if (!l) { aEcrire.push(t); ajoutees++; }
-    else if ((t.modifie || 0) > (l.modifie || 0)) { aEcrire.push(t); misesAJour++; }
+    if (!l || (t.modifie || 0) > (l.modifie || 0)) {
+      aEcrire.push({ ...t, aPublier: false });
+      if (!l || !pareil(t, l)) nouveautes++;   // une simple différence de date ne compte pas comme nouveauté
+    }
   });
-  const plusRecentesIci = toutes.filter((t) => { const d = distantes.get(t.id); return !d || (t.modifie || 0) > (d.modifie || 0); }).length;
-
   // Catégories : réunion des deux listes ; en cas de différence, la version la plus récente l'emporte
   const distantPlusRecent = (hr.categories || 0) > (h.categories || 0);
+  if (distantPlusRecent) reglagesMaj = true;
   const fusion = structuredClone(categories);
   r.categories.forEach((rc) => {
     const lc = fusion.find((c) => c.id === rc.id);
@@ -2850,58 +2851,52 @@ async function fusionner(r) {
   });
   categories = completerCategories(fusion);
   await ecrireReglage("categories", categories, Math.max(h.categories, hr.categories || 0) || 1);
-  if (r.budgets && (hr.budgets || 0) > h.budgets) { budgets = r.budgets; await ecrireReglage("budgets", budgets, hr.budgets); }
+  if (r.budgets && (hr.budgets || 0) > h.budgets) { reglagesMaj = true; budgets = r.budgets; await ecrireReglage("budgets", budgets, hr.budgets); }
   if (r.jourBascule && (hr.jourBascule || 0) > h.jourBascule) {
+    reglagesMaj = true;
     jourBascule = r.jourBascule; await ecrireReglage("jourBascule", jourBascule, hr.jourBascule); $("jour-bascule").value = jourBascule;
   }
   if (r.debutInbox && (hr.debutInbox || 0) > h.debutInbox) {
+    reglagesMaj = true;
     debutInbox = r.debutInbox; await ecrireReglage("debutInbox", debutInbox, hr.debutInbox); $("debut-inbox").value = debutInbox;
   }
   await ecrireLignes(aEcrire, true);
+  await ecrireLocal("derniereRecuperation", Date.now());
   reindexer();
   await recharger();
-  return { ajoutees, misesAJour, plusRecentesIci };
+  return { nouveautes, reglagesMaj };
 }
-
-function ouvrirSync(ouvrir) {
-  $("panneau-sync").hidden = !ouvrir;
-  $("btn-sync").setAttribute("aria-expanded", String(ouvrir));
-  $("sync-etape2").hidden = true;
-  $("sync-msg").textContent = "";
-  $("sync-msg").className = "msg";
-  if (ouvrir) { basculerImport(false); window.scrollTo(0, 0); }
-}
-$("btn-sync").addEventListener("click", () => ouvrirSync($("panneau-sync").hidden));
-$("sync-donnees").addEventListener("click", () => ouvrirSync(true));
-$("sync-fermer").addEventListener("click", () => ouvrirSync(false));
-$("sync-premier").addEventListener("click", () => {
-  $("sync-msg").textContent = "Premier classeur : enregistre-le dans un dossier iCloud Drive dédié (par exemple « Comptes »).";
-  $("sync-msg").className = "msg";
-  $("sync-etape2").hidden = false;
-});
-$("sync-fichier").addEventListener("change", async (e) => {
+$("recuperer-fichier").addEventListener("change", async (e) => {
   const fichier = e.target.files[0];
   e.target.value = "";
   if (!fichier) return;
   try {
     const r = analyserClasseur(await lireClasseur(await fichier.arrayBuffer()));
-    const bilan = await fusionner(r);
-    $("sync-msg").textContent = "Classeur « " + fichier.name + " » fusionné : " + bilan.ajoutees + " transaction(s) ajoutée(s), " +
-      bilan.misesAJour + " mise(s) à jour depuis le classeur, " + bilan.plusRecentesIci + " plus récente(s) sur cet appareil." +
-      "\nEnregistre maintenant le classeur fusionné pour que tes autres appareils en profitent.";
-    $("sync-msg").className = "msg";
-    $("sync-etape2").hidden = false;
+    const { nouveautes, reglagesMaj } = await fusionner(r);
+    const aPublier = toutes.filter((t) => t.aPublier).length;
+    const recu = [];
+    if (nouveautes) recu.push(nouveautes + " transaction" + (nouveautes > 1 ? "s" : "") + " nouvelle" + (nouveautes > 1 ? "s" : "") + " ou modifiée" + (nouveautes > 1 ? "s" : ""));
+    if (reglagesMaj) recu.push("réglages (catégories, budgets…)");
+    toast((recu.length ? "Récupéré : " + recu.join(" et ") : "Déjà à jour : rien de nouveau dans ce classeur") +
+      (aPublier ? ". Tes " + aPublier + " changement" + (aPublier > 1 ? "s" : "") + " non publiés sont conservés." : "."));
   } catch (err) {
-    $("sync-msg").textContent = "Synchronisation impossible : " + (err && err.message ? err.message : err) + "\nTes données n'ont pas été modifiées.";
-    $("sync-msg").className = "msg erreur";
+    toast("Récupération impossible : " + (err && err.message ? err.message : err) + "\nTes données n'ont pas été modifiées.", "erreur");
   }
 });
-$("sync-enregistrer").addEventListener("click", async () => {
-  if (await enregistrerClasseur(await fabriquerClasseur())) {
-    await noterSauvegarde();
-    ouvrirSync(false);
-    toast("Synchronisation terminée");
-  }
+
+// ----- Publier : la version de cet appareil devient la nouvelle référence -----
+async function publier() {
+  if (!(await enregistrerClasseur(await fabriquerClasseur()))) return;
+  const publies = toutes.filter((t) => t.aPublier).map((t) => ({ ...propre(t), aPublier: false }));
+  await ecrireLignes(publies, true);
+  await ecrireLocal("reglagesAPublier", false);
+  await ecrireLocal("dernierePublication", Date.now());
+  await recharger();
+  toast("Version publiée. Range le classeur dans ton dossier iCloud Drive « Comptes ».");
+}
+$("publier").addEventListener("click", publier);
+$("sauver").addEventListener("click", async () => {
+  if (await enregistrerClasseur(await fabriquerClasseur())) toast("Copie du classeur téléchargée");
 });
 
 $("restaurer").addEventListener("change", async (e) => {
@@ -3025,11 +3020,11 @@ $("demo-quitter").addEventListener("click", () => { history.replaceState(null, "
 $("demo-reinit").addEventListener("click", async () => {
   if (!confirm("Recréer les données fictives de la démonstration ?")) return;
   categories = structuredClone(CATEGORIES_DEFAUT);
-  await ecrireReglage("categories", categories);
+  await ecrireReglage("categories", categories, Date.now());
   reindexer();
-  await remplacerTout(genererDemo(aujourdhuiISO(), debutDemo()));
+  await remplacerTout(genererDemo(aujourdhuiISO(), debutDemo()).map((l) => ({ ...l, modifie: Date.now() })));
   budgets = { ...BUDGETS_DEMO };
-  await ecrireReglage("budgets", budgets);
+  await ecrireReglage("budgets", budgets, Date.now());
   await recharger();
   toast("Démonstration réinitialisée");
 });
@@ -3536,8 +3531,8 @@ document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset
       $("bandeau-demo").hidden = false;
       $("reglage-demo").hidden = true;
       if (!(await lireTout()).length) {
-        await ecrireLignes(genererDemo(aujourdhuiISO(), debutDemo()));
-        await ecrireReglage("budgets", { ...BUDGETS_DEMO });
+        await ecrireLignes(genererDemo(aujourdhuiISO(), debutDemo()).map((l) => ({ ...l, modifie: Date.now() })), true);
+        await ecrireReglage("budgets", { ...BUDGETS_DEMO }, Date.now());
       }
     }
     budgets = (await lireReglage("budgets")) || {};
