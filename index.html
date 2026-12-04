@@ -1226,69 +1226,174 @@ function analyserCSV(texte, compte) {
 // Liste de départ : tu peux tout renommer, ajouter ou supprimer dans l'application.
 // Palette de couleurs vives. Icônes : bibliothèque Lucide (licence ISC).
 const PALETTE = ["#4f7cf1", "#ffa41b", "#19c3c0", "#f2416b", "#22b867", "#86cdf5", "#6c73b8", "#c39ad6", "#ff8bbf", "#f4b07c", "#9aa2ab"];
+// Arborescence inspirée de Bankin. 4e valeur d'une sous-catégorie : true = mouvement interne
+// (argent qui passe d'un de tes comptes à l'autre : exclu des dépenses, entrées et budgets).
 const CATEGORIES_DEFAUT = [
-  { id: "logement", nom: "Logement", couleur: "#4f7cf1", icone: "house", sous: [["logement.loyer", "Loyer ou crédit", "key-round"],
-    ["logement.energie", "Énergie et eau", "zap"], ["logement.internet", "Internet et téléphone", "wifi"],
-    ["logement.assurance", "Assurance habitation", "shield"], ["logement.equipement", "Équipement et travaux", "hammer"]] },
-  { id: "alimentation", nom: "Alimentation", couleur: "#ffa41b", icone: "utensils", sous: [["alim.courses", "Courses", "shopping-basket"],
-    ["alim.restaurants", "Restaurants et cafés", "utensils-crossed"], ["alim.livraison", "Livraison de repas", "bike"]] },
-  { id: "transport", nom: "Transport", couleur: "#19c3c0", icone: "car", sous: [["transport.commun", "Transports en commun", "train-front"],
-    ["transport.train", "Train et avion", "plane"], ["transport.vtc", "Taxi et VTC", "car-taxi-front"], ["transport.voiture", "Voiture", "fuel"]] },
-  { id: "sante", nom: "Santé", couleur: "#6c73b8", icone: "heart-pulse", sous: [["sante.soins", "Médecin et pharmacie", "stethoscope"],
-    ["sante.mutuelle", "Mutuelle", "shield-plus"]] },
-  { id: "loisirs", nom: "Loisirs", couleur: "#86cdf5", icone: "ticket", sous: [["loisirs.sorties", "Sorties et culture", "ticket"],
-    ["loisirs.sport", "Sport", "dumbbell"], ["loisirs.voyages", "Voyages et hôtels", "luggage"]] },
-  { id: "achats", nom: "Achats", couleur: "#f2416b", icone: "shopping-cart", sous: [["achats.vetements", "Vêtements", "shirt"],
-    ["achats.hightech", "High-tech", "smartphone"], ["achats.maison", "Maison", "sofa"], ["achats.cadeaux", "Cadeaux", "gift"],
-    ["achats.autres", "Autres achats", "shopping-bag"]] },
-  { id: "abonnements", nom: "Abonnements", couleur: "#c39ad6", icone: "repeat", sous: [["abo.streaming", "Streaming, musique, presse", "tv"],
-    ["abo.autres", "Autres abonnements", "repeat"]] },
-  { id: "banque", nom: "Banque et impôts", couleur: "#ff8bbf", icone: "landmark", sous: [["banque.frais", "Frais bancaires", "receipt"],
-    ["banque.impots", "Impôts et taxes", "landmark"]] },
-  { id: "revenus", nom: "Revenus", couleur: "#22b867", icone: "wallet", sous: [["revenus.salaire", "Salaire", "briefcase"],
-    ["revenus.remboursements", "Remboursements", "undo-2"], ["revenus.autres", "Autres revenus", "piggy-bank"]] },
-  { id: "interne", nom: "Mouvements internes", couleur: "#f4b07c", icone: "arrow-left-right", interne: true,
-    sous: [["interne.virements", "Virements entre mes comptes", "arrow-left-right"]] },
-  { id: "divers", nom: "Divers", couleur: "#9aa2ab", icone: "circle-ellipsis", sous: [["divers.especes", "Retraits d'espèces", "banknote"],
-    ["divers.proches", "Virements à des proches", "users"], ["divers.autre", "Autre", "circle-help"]] },
-].map((c) => ({ id: c.id, nom: c.nom, couleur: c.couleur, icone: c.icone, interne: !!c.interne,
-                sous: c.sous.map(([id, nom, icone]) => ({ id, nom, icone })) }));
+  { id: "logement", nom: "Logement", couleur: "#5b7cf0", icone: "house", sous: [
+    ["logement.loyer", "Loyer", "key-round"], ["logement.electricite", "Électricité", "zap"], ["logement.gaz", "Gaz", "flame"],
+    ["logement.eau", "Eau", "droplet"], ["logement.assurance", "Assurance habitation", "shield"],
+    ["logement.charges", "Charges diverses", "receipt"], ["logement.entretien", "Entretien", "wrench"],
+    ["logement.decoration", "Décoration", "sofa"], ["logement.jardin", "Extérieur et jardin", "sprout"],
+    ["logement.autres", "Logement - Autres", "house"]] },
+  { id: "alimentation", nom: "Alimentation & Restau.", couleur: "#f5b63b", icone: "utensils", sous: [
+    ["alim.courses", "Supermarché / Épicerie", "shopping-cart"], ["alim.restaurants", "Restaurants", "utensils-crossed"],
+    ["alim.cafe", "Café", "coffee"], ["alim.fastfood", "Fast foods", "sandwich"], ["alim.cantine", "Cantine", "soup"],
+    ["alim.autres", "Alimentation - Autres", "apple"]] },
+  { id: "transport", nom: "Auto & Transports", couleur: "#4fc9c4", icone: "car", sous: [
+    ["transport.train", "Billets de train", "train-front"], ["transport.commun", "Transports en commun", "tram-front"],
+    ["transport.avion", "Billets d'avion", "plane"], ["transport.carburant", "Carburant", "fuel"],
+    ["transport.entretien", "Entretien véhicule", "wrench"], ["transport.assurance", "Assurance véhicule", "shield-check"],
+    ["transport.parking", "Stationnement", "circle-parking"], ["transport.location", "Location de véhicule", "car-front"],
+    ["transport.peage", "Péage", "milestone"], ["transport.autres", "Auto & Transports - Autres", "car"]] },
+  { id: "loisirs", nom: "Loisirs & Sorties", couleur: "#6f35c9", icone: "ticket", sous: [
+    ["loisirs.bars", "Bars / Clubs", "beer"], ["loisirs.voyages", "Voyages / Vacances", "luggage"],
+    ["loisirs.restaurant", "Sortie au restaurant", "utensils"], ["loisirs.culture", "Sorties culturelles", "clapperboard"],
+    ["loisirs.sport", "Sport", "dumbbell"], ["loisirs.divertissements", "Divertissements", "gamepad-2"],
+    ["loisirs.ski", "Sports d'hiver", "mountain-snow"], ["loisirs.hotels", "Hôtels", "hotel"],
+    ["loisirs.hobbies", "Hobbies", "palette"], ["loisirs.autres", "Loisirs & Sorties - Autres", "party-popper"]] },
+  { id: "achats", nom: "Achats & Shopping", couleur: "#ef4a6c", icone: "shopping-bag", sous: [
+    ["achats.vetements", "Vêtements / Chaussures", "shirt"], ["achats.cadeaux", "Cadeaux", "gift"],
+    ["achats.hightech", "High Tech", "smartphone"], ["achats.sport", "Articles de sport", "volleyball"],
+    ["achats.licences", "Licences", "key"], ["achats.films", "Films & DVD", "film"], ["achats.livres", "Livres", "book-open"],
+    ["achats.musique", "Musique", "music"], ["achats.autres", "Achats & Shopping - Autres", "shopping-bag"]] },
+  { id: "abonnements", nom: "Abonnements", couleur: "#c79bc9", icone: "repeat", sous: [
+    ["abo.mobile", "Téléphonie mobile", "smartphone"], ["abo.cable", "Câble / Satellite", "tv"],
+    ["abo.internet", "Internet", "wifi"], ["abo.fixe", "Téléphonie fixe", "phone"], ["abo.autres", "Abonnements - Autres", "repeat"]] },
+  { id: "sante", nom: "Santé", couleur: "#ec6670", icone: "heart-pulse", sous: [
+    ["sante.pharmacie", "Pharmacie", "pill"], ["sante.medecin", "Médecin", "stethoscope"], ["sante.dentiste", "Dentiste", "smile"],
+    ["sante.mutuelle", "Mutuelle", "shield-plus"], ["sante.opticien", "Opticien / Ophtalmo.", "glasses"],
+    ["sante.autres", "Santé - Autres", "heart-pulse"]] },
+  { id: "esthetique", nom: "Esthétique & Soins", couleur: "#f08fc0", icone: "sparkles", sous: [
+    ["esth.coiffeur", "Coiffeur", "scissors"], ["esth.cosmetique", "Cosmétique", "spray-can"], ["esth.esthetique", "Esthétique", "eye"],
+    ["esth.spa", "Spa & Massage", "flower-2"], ["esth.autres", "Esthétique & Soins - Autres", "sparkles"]] },
+  { id: "banque", nom: "Banque", couleur: "#b08463", icone: "landmark", sous: [
+    ["banque.epargne", "Épargne", "piggy-bank", true], ["banque.emprunt", "Remboursement emprunt", "hand-coins"],
+    ["banque.frais", "Frais bancaires", "receipt"], ["banque.incidents", "Incidents de paiement", "triangle-alert"],
+    ["banque.debitcarte", "Débit mensuel carte", "credit-card"], ["banque.hypotheque", "Hypothèque", "house"],
+    ["banque.services", "Services bancaires", "landmark"], ["banque.autres", "Banque - Autres", "banknote"]] },
+  { id: "impots", nom: "Impôts & Taxes", couleur: "#8fcdf5", icone: "scale", sous: [
+    ["impots.revenu", "Impôts sur le revenu", "landmark"], ["impots.amendes", "Amendes", "gavel"],
+    ["impots.foncier", "Impôts fonciers", "house"], ["impots.taxes", "Taxes", "receipt"], ["impots.autres", "Impôts & Taxes - Autres", "scale"]] },
+  { id: "retraits", nom: "Retraits, Chq. et Vir.", couleur: "#5cc26b", icone: "banknote", sous: [
+    ["retraits.especes", "Retraits", "banknote"], ["retraits.virements", "Virements", "arrow-left-right"],
+    ["retraits.cheques", "Chèques", "file-text"]] },
+  { id: "pro", nom: "Dépenses pro", couleur: "#9b59c9", icone: "briefcase", sous: [
+    ["pro.notes", "Notes de frais", "receipt"], ["pro.autres", "Dépenses pro - Autres", "briefcase"]] },
+  { id: "scolarite", nom: "Scolarité & Enfants", couleur: "#f3a76b", icone: "baby", sous: [
+    ["enfants.garde", "Baby-sitter / Crèche", "baby"], ["enfants.scolarite", "Frais de scolarité", "graduation-cap"],
+    ["enfants.fournitures", "Fournitures scolaires", "pencil"], ["enfants.jouets", "Jouets", "blocks"],
+    ["enfants.activites", "Activités enfants", "puzzle"], ["enfants.autres", "Scolarité & Enfants - Autres", "school"]] },
+  { id: "divers", nom: "Divers", couleur: "#a5bccb", icone: "circle-ellipsis", sous: [
+    ["divers.assurance", "Assurance", "umbrella"], ["divers.pressing", "Pressing", "shirt"], ["divers.tabac", "Tabac", "cigarette"],
+    ["divers.dons", "Dons", "heart-handshake"], ["divers.autre", "Autres dépenses", "ellipsis"]] },
+  { id: "revenus", nom: "Entrées d'argent", couleur: "#22b867", icone: "wallet", sous: [
+    ["revenus.salaire", "Salaires", "briefcase"], ["revenus.remboursements", "Remboursements", "undo-2"],
+    ["revenus.allocations", "Allocations et pensions", "hand-heart"], ["revenus.interets", "Intérêts / Placements", "trending-up"],
+    ["revenus.ventes", "Ventes", "tag"], ["revenus.autres", "Entrées d'argent - Autres", "piggy-bank"]] },
+].map((c) => ({ id: c.id, nom: c.nom, couleur: c.couleur, icone: c.icone,
+                sous: c.sous.map(([id, nom, icone, interne]) => ({ id, nom, icone, interne: !!interne })) }));
 
-// Complète les catégories enregistrées avec une ancienne version (couleur, icône)
+// Une sous-catégorie « mouvement interne » est exclue des totaux.
+// Une catégorie n'apparaît pas dans les budgets si toutes ses sous-catégories sont internes.
+const toutInterne = (c) => c.sous.length > 0 && c.sous.every((s) => s.interne);
+
+// Complète les catégories enregistrées avec une ancienne version (couleur, icône, mouvement interne)
 function completerCategories(liste) {
   let k = 0;
   liste.forEach((c) => {
     const d = CATEGORIES_DEFAUT.find((x) => x.id === c.id);
     if (!/^#[0-9a-f]{6}$/i.test(c.couleur || "")) c.couleur = d ? d.couleur : PALETTE[k++ % PALETTE.length];
     if (!c.icone) c.icone = d ? d.icone : "tag";
-    c.sous.forEach((x) => { if (x.icone === undefined) x.icone = d?.sous.find((y) => y.id === x.id)?.icone || ""; });
+    const interneCat = !!c.interne;   // ancien format : réglage pour la catégorie entière
+    delete c.interne;
+    c.sous.forEach((x) => {
+      if (x.icone === undefined) x.icone = d?.sous.find((y) => y.id === x.id)?.icone || "";
+      x.interne = !!(x.interne || interneCat);
+    });
   });
   return liste;
+}
+
+// ----- Passage de l'ancienne liste de catégories à l'arborescence Bankin -----
+// Ancienne sous-catégorie -> nouvelle. Celles qui gardent leur identifiant ne figurent pas ici.
+const MIGRATION_SOUS = {
+  "logement.energie": "logement.electricite", "logement.internet": "abo.internet", "logement.equipement": "logement.entretien",
+  "alim.livraison": "alim.restaurants", "transport.vtc": "transport.autres", "transport.voiture": "transport.carburant",
+  "sante.soins": "sante.medecin", "loisirs.sorties": "loisirs.culture", "achats.maison": "logement.decoration",
+  "abo.streaming": "abo.autres", "banque.impots": "impots.autres", "interne.virements": "banque.epargne",
+  "divers.especes": "retraits.especes", "divers.proches": "retraits.virements",
+};
+const ANCIENNES_CATS = new Set(["logement", "alimentation", "transport", "sante", "loisirs", "achats", "abonnements", "banque", "revenus", "interne", "divers"]);
+const ANCIENNES_SOUS = new Set(["logement.loyer", "logement.assurance", "alim.courses", "alim.restaurants", "transport.commun",
+  "transport.train", "sante.mutuelle", "loisirs.sport", "loisirs.voyages", "achats.vetements", "achats.hightech", "achats.cadeaux",
+  "achats.autres", "abo.autres", "banque.frais", "revenus.salaire", "revenus.remboursements", "revenus.autres", "divers.autre",
+  ...Object.keys(MIGRATION_SOUS)]);
+const migrerSous = (id) => (id && MIGRATION_SOUS[id]) || id;
+
+// Si la liste est l'ancienne, renvoie la nouvelle arborescence en gardant ce que tu avais ajouté
+// toi-même (catégories et sous-catégories personnelles). Sinon renvoie null.
+function migrerCategories(liste) {
+  if (!liste.some((c) => c.sous.some((s) => s.id in MIGRATION_SOUS))) return null;
+  const neuf = structuredClone(CATEGORIES_DEFAUT);
+  liste.forEach((c) => {
+    if (!ANCIENNES_CATS.has(c.id)) { if (!neuf.some((x) => x.id === c.id)) neuf.push(c); return; }
+    const dest = neuf.find((x) => x.id === c.id) || neuf.find((x) => x.id === "divers");
+    c.sous.forEach((s) => {
+      if (!ANCIENNES_SOUS.has(s.id) && !dest.sous.some((y) => y.id === s.id)) dest.sous.push(s);
+    });
+  });
+  return neuf;
 }
 
 // Règles de départ : mot-clé dans le libellé -> sous-catégorie proposée.
 // Ce ne sont que des PROPOSITIONS : rien n'est validé sans ton clic.
 // "+" = seulement pour une entrée d'argent, "-" = seulement pour une dépense.
 const REGLES = [
-  [/ livret /, "interne.virements"],
+  [/ livret /, "banque.epargne"],
   [/ loyer /, "logement.loyer", "-"],
-  [/ (retrait|dab) /, "divers.especes"],
+  [/ (retrait|dab) /, "retraits.especes"],
+  [/ (cheque|chq) /, "retraits.cheques"],
   [/ (salaire|paie) /, "revenus.salaire", "+"],
-  [/ (uber ?eats|deliveroo|just ?eat) /, "alim.livraison"],
-  [/ (lidl|carrefour|leclerc|auchan|intermarche|monoprix|franprix|picard|casino|aldi|naturalia|biocoop|super u|g20) /, "alim.courses"],
-  [/ (restaurant|brasserie|cafe|boulangerie|mcdonald|mc donald|burger king|kfc|starbucks) /, "alim.restaurants"],
-  [/ (ratp|navigo|velib) /, "transport.commun"],
-  [/ (sncf|ouigo|air france|easyjet|ryanair|transavia) /, "transport.train"],
-  [/ (uber|g7|bolt|heetch) /, "transport.vtc"],
-  [/ (netflix|spotify|deezer|disney|canal|youtube|prime video) /, "abo.streaming"],
+  [/ (caf|cpam|ameli|pole emploi|france travail) /, "revenus.allocations", "+"],
+  [/ (interets|remuneration) /, "revenus.interets", "+"],
+  [/ (uber ?eats|deliveroo|just ?eat|mcdonald|mc donald|burger king|kfc|quick|subway|five guys) /, "alim.fastfood"],
+  [/ (lidl|carrefour|leclerc|auchan|intermarche|monoprix|franprix|picard|casino|aldi|naturalia|biocoop|super u|g20|epicerie) /, "alim.courses"],
+  [/ (starbucks|cafe|coffee|columbus) /, "alim.cafe"],
+  [/ (boulangerie|patisserie) /, "alim.autres"],
+  [/ (restaurant|brasserie|bistrot|pizzeria|sushi) /, "alim.restaurants"],
+  [/ (bar|pub) /, "loisirs.bars"],
+  [/ (ratp|navigo|velib|tcl|rtm|lime|dott) /, "transport.commun"],
+  [/ (sncf|ouigo|trainline|eurostar) /, "transport.train"],
+  [/ (air france|easyjet|ryanair|transavia|vueling) /, "transport.avion"],
+  [/ (total|esso|bp|shell|avia|station) /, "transport.carburant", "-"],
+  [/ (indigo|saemes|parking|onepark|zenpark) /, "transport.parking"],
+  [/ (sanef|vinci autoroutes|aprr|asf|peage|bip go|ulys) /, "transport.peage"],
+  [/ (uber|g7|bolt|heetch|taxi) /, "transport.autres"],
+  [/ (netflix|spotify|deezer|disney|canal|youtube|prime video) /, "abo.autres"],
   [/ (apple com|itunes) /, "abo.autres"],
-  [/ (free mobile|free telecom|orange|sfr|bouygues|sosh) /, "logement.internet"],
-  [/ (edf|engie|eau de paris|veolia) /, "logement.energie"],
-  [/ (pharmacie|doctolib|medecin|dentiste|laboratoire) /, "sante.soins"],
-  [/ (mutuelle|harmonie|mgen) /, "sante.mutuelle"],
-  [/ (dgfip|impot|impots|tresor public) /, "banque.impots"],
+  [/ (free mobile|sosh|red by sfr) /, "abo.mobile"],
+  [/ (free telecom|freebox|livebox|orange|sfr|bouygues) /, "abo.internet"],
+  [/ (edf|engie|total energies|ekwateur) /, "logement.electricite"],
+  [/ (eau de paris|veolia|suez) /, "logement.eau"],
+  [/ (pharmacie|pharma) /, "sante.pharmacie"],
+  [/ (doctolib|medecin|docteur|dr|laboratoire|radiologie) /, "sante.medecin"],
+  [/ (dentiste|dentaire) /, "sante.dentiste"],
+  [/ (optic|opticien|krys|afflelou|optical) /, "sante.opticien"],
+  [/ (mutuelle|harmonie|mgen|alan) /, "sante.mutuelle"],
+  [/ (coiffeur|coiffure|barbier|barber) /, "esth.coiffeur"],
+  [/ (sephora|nocibe|yves rocher|marionnaud|kiko) /, "esth.cosmetique"],
+  [/ (pressing) /, "divers.pressing"],
+  [/ (tabac) /, "divers.tabac"],
+  [/ (dgfip|impot|impots|tresor public) /, "impots.revenu"],
+  [/ (amende|antai) /, "impots.amendes"],
   [/ (frais|cotisation|commission|agios) /, "banque.frais", "-"],
-  [/ (amazon|fnac|darty|boulanger) /, "achats.autres", "-"],
+  [/ (decathlon|go sport|intersport) /, "achats.sport"],
+  [/ (zara|uniqlo|h m|kiabi|celio|jules|zalando|vinted) /, "achats.vetements"],
+  [/ (fnac|darty|boulanger|apple store|ldlc) /, "achats.hightech", "-"],
+  [/ (amazon|cdiscount|aliexpress) /, "achats.autres", "-"],
+  [/ (ikea|leroy merlin|castorama|maisons du monde) /, "logement.decoration", "-"],
+  [/ (cinema|ugc|pathe|mk2|fnac spectacles|theatre|musee) /, "loisirs.culture"],
+  [/ (airbnb|booking|hotel|ibis|novotel|accor) /, "loisirs.hotels"],
 ];
 
 // Mots trop fréquents pour reconnaître un commerçant
@@ -1303,40 +1408,95 @@ function cleLibelle(libelle) {
 }
 const texteRegles = (libelle) => " " + simplifier(libelle).replace(/[^a-z0-9]+/g, " ").trim() + " ";
 
-// Mémorise tes choix passés : pour chaque libellé résumé, quelles catégories tu as choisies
+// Mots significatifs d'un libellé (sans chiffres ni mots trop fréquents)
+const motsLibelle = (libelle) => [...new Set(simplifier(libelle).replace(/[^a-z0-9]+/g, " ").split(" ")
+  .filter((m) => m.length > 2 && !/\d/.test(m) && !MOTS_VIDES.has(m)))];
+
+// ----- Apprentissage à partir de tes transactions déjà pointées -----
+// Pour chaque commerçant (libellé résumé) on retient chaque choix avec son montant et son ancienneté,
+// et pour chaque mot du libellé, le poids de chaque sous-catégorie.
+// Un choix d'il y a un an compte moitié moins qu'un choix récent : si tu changes d'habitude, l'algorithme suit.
 function construireApprentissage(transactions) {
-  const memoire = new Map();
-  transactions.forEach((t) => {
-    if (t.statut !== "validee" || !t.categorie) return;
-    const cle = cleLibelle(t.libelle) + (t.montant < 0 ? "-" : "+");
-    if (!memoire.has(cle)) memoire.set(cle, new Map());
-    const compte = memoire.get(cle);
-    compte.set(t.categorie, (compte.get(t.categorie) || 0) + 1);
+  const validees = transactions.filter((t) => t.statut === "validee" && t.categorie);
+  const recente = validees.reduce((m, t) => (t.date > m ? t.date : m), "");
+  const commercants = new Map(), mots = new Map();
+  validees.forEach((t) => {
+    const signe = t.montant < 0 ? "-" : "+";
+    const age = recente ? (Date.parse(recente) - Date.parse(t.date)) / 864e5 : 0;
+    const poids = Math.pow(0.5, Math.max(0, age) / 365);
+    const cle = cleLibelle(t.libelle) + signe;
+    if (!commercants.has(cle)) commercants.set(cle, []);
+    commercants.get(cle).push({ id: t.categorie, poids, montant: Math.abs(t.montant) });
+    motsLibelle(t.libelle).forEach((m) => {
+      const k = m + signe;
+      if (!mots.has(k)) mots.set(k, new Map());
+      const c = mots.get(k);
+      c.set(t.categorie, (c.get(t.categorie) || 0) + poids);
+    });
   });
-  return memoire;
+  return { commercants, mots, n: validees.length };
 }
 
-// Propose une sous-catégorie (ou "" si aucune idée)
-function suggerer(t, memoire, sousExistantes) {
+// Ressemblance de deux montants : 1 si identiques, 0,5 si l'un est ~1,4 fois l'autre
+const procheMontant = (a, b) => (a && b ? 1 / (1 + 3 * Math.abs(Math.log(a / b))) : 0);
+const pluriel = (n, mot) => n + " " + mot + (n > 1 ? "s" : "");
+
+// Propose une sous-catégorie, avec la raison : { id, raison } (id vide si aucune idée)
+function suggererDetail(t, memoire, sousExistantes) {
+  const signe = t.montant < 0 ? "-" : "+";
   // 1. Catégorie déjà choisie auparavant pour cette transaction (renvoyée dans l'inbox)
-  if (t.categorie && sousExistantes.has(t.categorie)) return t.categorie;
-  // 2. Ce que tu as choisi pour des libellés semblables
-  const vus = memoire.get(cleLibelle(t.libelle) + (t.montant < 0 ? "-" : "+"));
-  if (vus) {
-    let meilleure = "", max = 0;
-    vus.forEach((n, id) => { if (n > max && sousExistantes.has(id)) { meilleure = id; max = n; } });
-    if (meilleure) return meilleure;
+  if (t.categorie && sousExistantes.has(t.categorie)) return { id: t.categorie, raison: "catégorie choisie précédemment" };
+  if (memoire && memoire.commercants) {
+    // 2. Même commerçant : ce que tu as choisi, en favorisant les choix récents et les montants proches
+    //    (ex. Amazon à 12 € = Livres, Amazon à 300 € = High Tech)
+    const vus = (memoire.commercants.get(cleLibelle(t.libelle) + signe) || []).filter((v) => sousExistantes.has(v.id));
+    if (vus.length) {
+      const score = new Map(), nb = new Map();
+      let total = 0;
+      vus.forEach((v) => {
+        const s = v.poids * (0.3 + 0.7 * procheMontant(v.montant, Math.abs(t.montant)));
+        score.set(v.id, (score.get(v.id) || 0) + s);
+        nb.set(v.id, (nb.get(v.id) || 0) + 1);
+        total += s;
+      });
+      let id = "", max = 0;
+      score.forEach((s, k) => { if (s > max) { id = k; max = s; } });
+      if (id && max / total >= 0.5) {
+        return { id, raison: "appris : " + pluriel(nb.get(id), "opération") + " semblable" + (nb.get(id) > 1 ? "s" : "") + " classée" + (nb.get(id) > 1 ? "s" : "") + " ici" };
+      }
+    }
+    // 3. Mots du libellé : chaque mot déjà vu vote pour les sous-catégories où tu l'as rangé.
+    //    Un mot vu dans une seule sous-catégorie, et plusieurs fois, pèse plus lourd.
+    const score = new Map(), apport = new Map();
+    motsLibelle(t.libelle).forEach((m) => {
+      const c = memoire.mots.get(m + signe);
+      if (!c) return;
+      let tot = 0;
+      c.forEach((w, id) => { if (sousExistantes.has(id)) tot += w; });
+      if (!tot) return;
+      const fiabilite = Math.min(1, tot / 2) * Math.log(1 + memoire.n / tot);
+      c.forEach((w, id) => {
+        if (!sousExistantes.has(id)) return;
+        const s = (w / tot) * fiabilite;
+        score.set(id, (score.get(id) || 0) + s);
+        if (s > (apport.get(id)?.s || 0)) apport.set(id, { s, mot: m });
+      });
+    });
+    let id = "", max = 0, total = 0;
+    score.forEach((s, k) => { total += s; if (s > max) { id = k; max = s; } });
+    if (id && max / total >= 0.6 && max >= 0.4) return { id, raison: "appris : le mot « " + apport.get(id).mot + " »" };
   }
-  // 3. Les règles de départ par mot-clé
+  // 4. Les règles de départ par mot-clé
   const texte = texteRegles(t.libelle);
-  for (const [motif, id, signe] of REGLES) {
+  for (const [motif, id, s] of REGLES) {
     if (!sousExistantes.has(id)) continue;
-    if (signe === "+" && t.montant < 0) continue;
-    if (signe === "-" && t.montant > 0) continue;
-    if (motif.test(texte)) return id;
+    if (s === "+" && t.montant < 0) continue;
+    if (s === "-" && t.montant > 0) continue;
+    if (motif.test(texte)) return { id, raison: "mot-clé connu" };
   }
-  return "";
+  return { id: "", raison: "" };
 }
+const suggerer = (t, memoire, sousExistantes) => suggererDetail(t, memoire, sousExistantes).id;
 
 /* =====================================================================
    4. ÉCRITURE DU CLASSEUR EXCEL (.xlsx)
@@ -1466,10 +1626,10 @@ function construireClasseur(transactions, categories, debutInbox, budgets = {}, 
     const cellules = mois.map((k) => {
       const v = m.get(k) || 0;
       total += v;
-      if (!c.interne) totalMois.set(k, (totalMois.get(k) || 0) + v);
+      if (!s.interne) totalMois.set(k, (totalMois.get(k) || 0) + v);
       return v ? eu(v) : null;
     });
-    t2.push([txt(c.nom), txt(s.nom + (c.interne ? " (interne)" : "")), ...cellules, eu(total)]);
+    t2.push([txt(c.nom), txt(s.nom + (s.interne ? " (interne)" : "")), ...cellules, eu(total)]);
   }));
   if (mois.length) {
     t2.push([]);
@@ -1483,7 +1643,7 @@ function construireClasseur(transactions, categories, debutInbox, budgets = {}, 
   // Onglet 3 : Catégories (les identifiants servent à la restauration)
   const t3 = [titres(["Catégorie", "Sous-catégorie", "Mouvement interne", "Couleur", "Icône catégorie", "Icône sous-catégorie",
     "Id catégorie", "Id sous-catégorie"])];
-  categories.forEach((c) => c.sous.forEach((s) => t3.push([txt(c.nom), txt(s.nom), txt(c.interne ? "oui" : "non"),
+  categories.forEach((c) => c.sous.forEach((s) => t3.push([txt(c.nom), txt(s.nom), txt(s.interne ? "oui" : "non"),
     txt(c.couleur || ""), txt(c.icone || ""), txt(s.icone || ""), txt(c.id), txt(s.id)])));
 
   // Onglet 4 : Paramètres
@@ -1667,13 +1827,14 @@ function analyserClasseur(feuilles) {
     let c = categories.find((x) => simplifier(x.nom) === simplifier(nc));
     if (!c) {
       c = { id: texte(l[hc.get("id categorie")]) || nouvelId(), nom: nc,
-            interne: simplifier(texte(l[hc.get("mouvement interne")])) === "oui", sous: [],
+            sous: [],
             couleur: texte(l[hc.get("couleur")]), icone: texte(l[hc.get("icone categorie")]) };
       categories.push(c);
     }
     const cle = simplifier(nc) + "|" + simplifier(ns);
     if (parNom.has(cle)) return;
-    const s = { id: texte(l[hc.get("id sous-categorie")]) || nouvelId(), nom: ns, icone: texte(l[hc.get("icone sous-categorie")]) };
+    const s = { id: texte(l[hc.get("id sous-categorie")]) || nouvelId(), nom: ns, icone: texte(l[hc.get("icone sous-categorie")]),
+                interne: simplifier(texte(l[hc.get("mouvement interne")])) === "oui" };
     c.sous.push(s);
     parNom.set(cle, s.id);
   });
@@ -1771,6 +1932,14 @@ function analyserClasseur(feuilles) {
     const m = l && texte(l[0]).match(/^Horodatage (\w+)$/);
     if (m) horodatages[m[1]] = Date.parse(texte(l[1])) || 0;
   });
+  // Classeur publié avec l'ancienne liste de catégories : conversion vers la nouvelle
+  const migrees = migrerCategories(categories);
+  if (migrees) {
+    categories.length = 0;
+    categories.push(...migrees);
+    transactions.forEach((t) => { t.categorie = migrerSous(t.categorie); });
+    if (budgets && "interne" in budgets) delete budgets.interne;
+  }
   return { transactions, categories, debutInbox, budgets, jourBascule, horodatages };
 }
 // <</PUR>>
@@ -1856,13 +2025,14 @@ let toutes = [];            // toutes les transactions, en mémoire (plus récen
 let filtrees = [], nbAffichees = 0;
 let categories = [];
 let indexSous = new Map();  // id de sous-catégorie -> { cat, sous }
-let memoire = new Map();    // apprentissage des choix passés
+let memoire = null;         // apprentissage des choix passés
+const raisons = new Map();  // id de transaction -> pourquoi cette suggestion
 let debutInbox = "";
 const groupesOuverts = new Set();
 
 const propre = ({ _recherche, ...reste }) => reste;   // retire le champ interne avant enregistrement
 const nomCategorie = (id) => { const x = indexSous.get(id); return x ? x.cat.nom + " › " + x.sous.nom : ""; };
-const estInterne = (t) => t.statut === "validee" && !!indexSous.get(t.categorie)?.cat.interne;
+const estInterne = (t) => t.statut === "validee" && !!indexSous.get(t.categorie)?.sous.interne;
 const dateCourte = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 const dateMoyenne = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(2, 4);
 
@@ -2164,7 +2334,7 @@ function boutonCategorie(etat, quandChange, quandEntree) {
       const point = el("span", "point");
       point.style.background = x.cat.couleur;
       b.append(point, el("span", "pill-n", x.sous.nom));
-      b.title = x.cat.nom + " › " + x.sous.nom + (suggere ? " (suggestion à vérifier)" : "");
+      b.title = x.cat.nom + " › " + x.sous.nom + (suggere ? " (suggestion à vérifier" + (etat.raison ? " : " + etat.raison : "") + ")" : "");
     } else {
       b.append(el("span", "pill-n", "Choisir…"));
       b.title = "Choisir une catégorie";
@@ -2219,9 +2389,12 @@ function choisirMois(ancre, date, actuel, quandChoisi) {
 }
 
 // Icône, pastille de catégorie, mois budgétaire, note et bouton Valider pour une ligne ou un groupe
+// Raison de la suggestion pour une transaction ou un groupe (celle de la plus récente)
+const raisonDe = (liste) => (liste && liste.length ? raisons.get(liste[0].id) || "" : "");
+
 function actions(suggestion, liste, texteBouton, noteInitiale, groupe) {
   const ids = liste.map((t) => t.id);
-  const etat = { valeur: suggestion || "", suggestion, mois: null };   // mois : null = celui par défaut de chaque transaction
+  const etat = { valeur: suggestion || "", suggestion, mois: null, raison: raisonDe(liste) };   // mois : null = celui par défaut de chaque transaction
   const ico = el("span", "ico");
   const dessinerIco = () => {
     ico.replaceChildren();
@@ -2345,7 +2518,12 @@ function afficherInbox() {
     return;
   }
   const sousExistantes = new Set(indexSous.keys());
-  const items = aTraiter.map((t) => ({ t, sugg: suggerer(t, memoire, sousExistantes) }));
+  raisons.clear();
+  const items = aTraiter.map((t) => {
+    const d = suggererDetail(t, memoire, sousExistantes);
+    if (d.id) raisons.set(t.id, d.raison);
+    return { t, sugg: d.id };
+  });
   // Un intertitre par jour (les groupes se rangent au jour de leur opération la plus récente)
   let jourPrecedent = "";
   const ajouter = (date, noeud) => {
@@ -2433,7 +2611,7 @@ function analyserMois(mois) {
     if (mb(t) !== mois) return;
     if (t.statut !== "validee") { if (t.statut === "a_traiter" && t.montant < 0) aTraiter -= t.montant; return; }
     const x = indexSous.get(t.categorie);
-    if (!x || x.cat.interne) return;
+    if (!x || x.sous.interne) return;
     if (!parCat.has(x.cat.id)) parCat.set(x.cat.id, Array(n).fill(0));
     parCat.get(x.cat.id)[Math.min(n - 1, Math.max(0, joursEntre(debut, t.date)))] -= t.montant;
   });
@@ -2610,8 +2788,8 @@ function afficherBudgets() {
   const rythme = enCours ? (jour + 1) / A.n : null;
   const noms = { mois: capital(nomPeriode(mois, "mois", true)), prec: nomPeriode(decalerMois(mois, -1), "mois", true) };
 
-  const avec = categories.filter((c) => !c.interne && budgets[c.id] > 0);
-  const sans = categories.filter((c) => !c.interne && !(budgets[c.id] > 0));
+  const avec = categories.filter((c) => !toutInterne(c) && budgets[c.id] > 0);
+  const sans = categories.filter((c) => !toutInterne(c) && !(budgets[c.id] > 0));
   const totalB = avec.reduce((s, c) => s + budgets[c.id], 0);
   const totalD = avec.reduce((s, c) => s + A.total(c.id), 0);
   const depassees = avec.filter((c) => A.total(c.id) > budgets[c.id]);
@@ -2856,18 +3034,9 @@ function afficherCategories() {
     couleur.title = "Couleur de la catégorie";
     couleur.setAttribute("aria-label", "Couleur de " + c.nom);
     couleur.addEventListener("change", () => { c.couleur = couleur.value; enregistrerCategories("Couleur enregistrée"); });
-    const caseInterne = el("input");
-    caseInterne.type = "checkbox";
-    caseInterne.checked = c.interne;
-    caseInterne.addEventListener("change", () => {
-      c.interne = caseInterne.checked;
-      enregistrerCategories(c.interne ? "« " + c.nom + " » exclue des totaux" : "« " + c.nom + " » incluse dans les totaux");
-    });
-    const lab = el("label", "case aide");
-    lab.append(caseInterne, document.createTextNode("Interne"));
     tete.append(
       boutonIcone(c.couleur, c.icone, "Changer l'icône de " + c.nom, (nom) => { c.icone = nom; enregistrerCategories("Icône enregistrée"); }),
-      couleur, el("span", "n", c.nom), el("span", "compte-u num", String(total)), lab,
+      couleur, el("span", "n", c.nom), el("span", "compte-u num", String(total)),
       lienAction("Renommer", () => {
         const n = nomValide(prompt("Nouveau nom de la catégorie :", c.nom));
         if (n) { c.nom = n; enregistrerCategories("Catégorie renommée"); }
@@ -2883,11 +3052,21 @@ function afficherCategories() {
     c.sous.forEach((s) => {
       const n = nbUtilisations(s.id);
       const l = el("div", "sous-l");
+      const caseInterne = el("input");
+      caseInterne.type = "checkbox";
+      caseInterne.checked = !!s.interne;
+      caseInterne.addEventListener("change", () => {
+        s.interne = caseInterne.checked;
+        enregistrerCategories(s.interne ? "« " + s.nom + " » exclue des totaux (mouvement interne)" : "« " + s.nom + " » incluse dans les totaux");
+      });
+      const lab = el("label", "case aide");
+      lab.title = "Mouvement interne : argent qui passe d'un de tes comptes à l'autre, exclu des dépenses, entrées et budgets";
+      lab.append(caseInterne, document.createTextNode("Interne"));
       l.append(
         boutonIcone(c.couleur, s.icone || c.icone, "Changer l'icône de " + s.nom,
           (nom) => { s.icone = nom; enregistrerCategories(nom ? "Icône enregistrée" : "Icône de la catégorie utilisée"); },
           "Utiliser l'icône de la catégorie"),
-        el("span", "n", s.nom), el("span", "compte-u num", String(n)),
+        el("span", "n", s.nom), el("span", "compte-u num", String(n)), lab,
         lienAction("Renommer", () => {
           const nv = nomValide(prompt("Nouveau nom de la sous-catégorie :", s.nom));
           if (nv) { s.nom = nv; enregistrerCategories("Sous-catégorie renommée"); }
@@ -2909,7 +3088,7 @@ function afficherCategories() {
       const n = nomValide(champ.value);
       if (!n) return;
       if (c.sous.some((x) => simplifier(x.nom) === simplifier(n))) { toast("Cette sous-catégorie existe déjà.", "erreur"); return; }
-      c.sous.push({ id: nouvelId(), nom: n, icone: "" });
+      c.sous.push({ id: nouvelId(), nom: n, icone: "", interne: false });
       enregistrerCategories("Sous-catégorie ajoutée. Clique sur son icône pour la changer.");
     };
     champ.addEventListener("keydown", (e) => { if (e.key === "Enter") ajouter(); });
@@ -2926,7 +3105,7 @@ function ajouterCategorie() {
   if (categories.some((x) => simplifier(x.nom) === simplifier(n))) { toast("Cette catégorie existe déjà.", "erreur"); return; }
   // Une catégorie a toujours au moins une sous-catégorie, que tu pourras renommer
   const couleur = PALETTE.find((x) => !categories.some((c) => c.couleur.toLowerCase() === x)) || PALETTE[categories.length % PALETTE.length];
-  categories.push({ id: nouvelId(), nom: n, couleur, icone: "tag", interne: false, sous: [{ id: nouvelId(), nom: "Général", icone: "" }] });
+  categories.push({ id: nouvelId(), nom: n, couleur, icone: "tag", sous: [{ id: nouvelId(), nom: "Général", icone: "", interne: false }] });
   $("nouvelle-cat").value = "";
   enregistrerCategories("Catégorie ajoutée. Clique sur son icône pour en choisir une.");
 }
@@ -3194,7 +3373,7 @@ function ficheTransaction(items) {
     ico.className = "ico" + (x ? "" : " ico-vide");
     ico.replaceChildren();
     if (x) ico.append(rondSous(etat.valeur));
-    nomCat.textContent = x ? x.cat.nom + " › " + x.sous.nom + (etat.valeur === sugg ? " (suggestion)" : "") : "Aucune catégorie choisie";
+    nomCat.textContent = x ? x.cat.nom + " › " + x.sous.nom + (etat.valeur === sugg ? " (suggestion" + (raisonDe(liste) ? " · " + raisonDe(liste) : "") + ")" : "") : "Aucune catégorie choisie";
     nomCat.classList.toggle("vide", !x);
   };
   const infos = el("div", "f-infos");
@@ -3379,11 +3558,11 @@ async function fusionner(r) {
   r.categories.forEach((rc) => {
     const lc = fusion.find((c) => c.id === rc.id);
     if (!lc) { fusion.push(rc); return; }
-    if (distantPlusRecent) Object.assign(lc, { nom: rc.nom, couleur: rc.couleur || lc.couleur, icone: rc.icone || lc.icone, interne: rc.interne });
+    if (distantPlusRecent) Object.assign(lc, { nom: rc.nom, couleur: rc.couleur || lc.couleur, icone: rc.icone || lc.icone });
     rc.sous.forEach((rs) => {
       const ls = lc.sous.find((x) => x.id === rs.id);
       if (!ls) lc.sous.push(rs);
-      else if (distantPlusRecent) Object.assign(ls, { nom: rs.nom, icone: rs.icone });
+      else if (distantPlusRecent) Object.assign(ls, { nom: rs.nom, icone: rs.icone, interne: !!rs.interne });
     });
   });
   categories = completerCategories(fusion);
@@ -3489,7 +3668,7 @@ function genererDemo(aujourdhui, debut) {
   const depense = (a, b) => -Math.round((a + alea() * (b - a)) * 100);
   const entre = (a, b) => a + Math.floor(alea() * (b - a + 1));
   const ops = [];
-  const plus = (compte, date, libelle, montant, categorie) => { if (date <= aujourdhui) ops.push({ compte, date, libelle, montant, categorie }); };
+  const plus = (compte, date, libelle, montant, categorie) => { if (date <= aujourdhui) ops.push({ compte, date, libelle, montant, categorie: migrerSous(categorie) }); };
   const carte = (nom, d) => nom + " " + d.slice(8, 10) + "/" + d.slice(5, 7) + " CARTE X4821";
   const CC = "Compte courant";
   const a0 = +aujourdhui.slice(0, 4), m0 = +aujourdhui.slice(5, 7) - 1;
@@ -4250,7 +4429,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-04.5";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-04.6";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
@@ -4304,6 +4483,19 @@ document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset
     const categoriesEnregistrees = await lireReglage("categories");
     categories = completerCategories(categoriesEnregistrees || structuredClone(CATEGORIES_DEFAUT));
     if (!categoriesEnregistrees) await ecrireReglage("categories", categories, 1);
+    // Ancienne liste de catégories : passage à la nouvelle arborescence, transactions converties
+    const migrees = migrerCategories(categories);
+    if (migrees) {
+      categories = migrees;
+      await ecrireReglage("categories", categories, Date.now());
+      const aConvertir = (await lireTout()).filter((t) => t.categorie && MIGRATION_SOUS[t.categorie])
+        .map((t) => ({ ...t, categorie: MIGRATION_SOUS[t.categorie] }));
+      if (aConvertir.length) await ecrireLignes(aConvertir);
+      const b = await lireReglage("budgets");
+      if (b && "interne" in b) { delete b.interne; await ecrireReglage("budgets", b, Date.now()); }
+      setTimeout(() => toast("Nouvelle liste de catégories installée" + (aConvertir.length ? " : " + aConvertir.length +
+        " transaction(s) reclassée(s) automatiquement" : "") + ". Pense à « Publier »."), 600);
+    }
     debutInbox = (await lireReglage("debutInbox")) || premierJourMoisPrecedent();
     if (!(await lireReglage("debutInbox"))) await ecrireReglage("debutInbox", debutInbox, 1);
     $("debut-inbox").value = debutInbox;
