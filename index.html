@@ -720,6 +720,46 @@
     .reglage .rangee .btn, .reglage .rangee label.btn { flex: 1 1 auto; }
   }
   @media (min-width: 761px) { .btn-filtres { display: none !important; } }
+
+  /* ---------- Évolution du solde ---------- */
+  .so-stats { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 2px 0 8px; }
+  .so-stat .l { font-size: 12px; color: var(--doux); }
+  .so-stat .v { font-size: 17px; font-weight: 650; }
+  .so-stat .v .s { font-size: 12px; font-weight: 500; color: var(--doux); }
+  .so-stat .v.neg { color: var(--danger); }
+  .so-stat .v.pos { color: var(--entree); }
+  .so-zone { position: relative; }
+  .so-svg { touch-action: pan-y; cursor: crosshair; }
+  .graph .so-mois { stroke: var(--trait); stroke-dasharray: 2 3; }
+  .graph .so-aire { fill: var(--accent); fill-opacity: .08; }
+  .graph .so-aire-neg { fill: var(--danger); fill-opacity: .14; }
+  .graph .so-ligne { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linejoin: round; }
+  .graph .so-ligne.neg { stroke: var(--danger); }
+  .graph .so-zero { stroke: var(--danger); stroke-width: 1; }
+  .graph .so-marque { fill: var(--surface); stroke: var(--accent); stroke-width: 1.5; }
+  .graph .so-fin { fill: var(--accent); }
+  .graph .so-etiq { fill: var(--doux); }
+  .graph .so-guide { stroke: var(--encre); stroke-opacity: .35; }
+  .graph .so-point { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .so-info { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; width: 260px; box-sizing: border-box;
+             padding: 10px 12px; border-radius: 8px; background: var(--encre); color: var(--surface); font-size: 12px;
+             box-shadow: 0 6px 18px rgba(0, 0, 0, .18); pointer-events: none; }
+  .so-info .ico, .so-info .ico .rond { width: 32px; height: 32px; flex: none; }
+  .so-info .ico-vide { border-color: var(--pale); }
+  .so-i-texte { flex: 1; min-width: 0; }
+  .so-i-date, .so-i-solde { opacity: .7; }
+  .so-i-nom { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .so-i-montant { font-weight: 700; white-space: nowrap; }
+  .so-i-montant.pos { color: #7ee2a8; }
+  @media (max-width: 760px) {
+    .so-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .so-stat { background: var(--survol); border-radius: 10px; padding: 8px 10px; }
+    .so-stat .v { font-size: 15px; }
+    .so-info { pointer-events: auto; cursor: pointer; position: static; width: auto; margin-top: 8px; background: var(--survol); color: var(--encre); box-shadow: none; border-radius: 12px; font-size: 13px; }
+    .so-i-montant.pos { color: var(--entree); }
+    #seg-compte { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+    #seg-compte button { white-space: nowrap; font-size: 13px; padding: 0 4px; }
+  }
 </style>
 </head>
 <body>
@@ -827,6 +867,19 @@
     <div id="an-contenu">
       <div class="an-tete"><h2 id="an-titre"></h2><span class="aide" id="an-nc"></span></div>
       <div class="kpis" id="an-kpis"></div>
+      <div class="carte bloc">
+        <div class="carte-tete">
+          <h3>Évolution du solde</h3>
+          <div class="seg" id="seg-compte" role="group" aria-label="Compte">
+            <button data-v="Compte courant" aria-pressed="true">Compte courant</button><button data-v="Livret" aria-pressed="false">Livret</button><button data-v="tous" aria-pressed="false">Les deux</button>
+          </div>
+          <span class="aide num" id="so-periode"></span>
+        </div>
+        <div class="so-stats num" id="so-stats"></div>
+        <div class="so-zone" id="so-zone"><div id="so-g"></div><div class="so-info num" id="so-info" hidden></div></div>
+        <p class="aide" style="margin: 6px 0 4px">Chaque marche est une transaction : la courbe monte à chaque entrée et descend à chaque dépense.
+          Survole la courbe pour le détail et clique pour voir la transaction (sur iPhone : fais glisser ton doigt, puis touche la carte).</p>
+      </div>
       <div class="carte bloc">
         <div class="carte-tete"><h3>Entrées et dépenses</h3><div class="legende" id="an-l1"></div></div>
         <div id="an-g1"></div>
@@ -3519,7 +3572,7 @@ $("demo-reinit").addEventListener("click", async () => {
 const MOIS_COURT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
 const MOIS_LONG = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 const COULEURS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)"];
-const analyse = { pas: "mois", nb: 12, cat: "", sel: null, hm: "eur", niveau: "cat", hmSel: null };   // cat : catégorie détaillée par sous-catégorie
+const analyse = { pas: "mois", nb: 12, cat: "", sel: null, hm: "eur", niveau: "cat", hmSel: null, compte: "Compte courant" };   // cat : catégorie détaillée par sous-catégorie
 
 function aujourdhuiISO() {
   const d = new Date();
@@ -3744,6 +3797,9 @@ function afficherAnalyse() {
     kpi("Entrées", d.entrees[iSel], prec.entrees, nomPrec, true),
     kpi("Solde net", d.entrees[iSel] - d.depenses[iSel], prec.entrees - prec.depenses, nomPrec, true, true));
 
+  // 1 bis. Évolution du solde, transaction après transaction
+  afficherSolde(periodes);
+
   // 2. Entrées et dépenses
   graphique($("an-g1"), {
     periodes, iSel, choisir,
@@ -3800,6 +3856,198 @@ document.querySelectorAll("#seg-pas button").forEach((b) => b.addEventListener("
 }));
 $("an-nb").addEventListener("change", () => { analyse.nb = +$("an-nb").value; afficherAnalyse(); });
 $("an-retour").addEventListener("click", () => { analyse.cat = ""; afficherAnalyse(); });
+/* ---------- Évolution du solde ---------- */
+const comptesChoisis = () => (analyse.compte === "tous" ? COMPTES : [analyse.compte]);
+document.querySelectorAll("#seg-compte button").forEach((b) => b.addEventListener("click", () => { analyse.compte = b.dataset.v; afficherAnalyse(); }));
+
+// Points de la courbe : le solde après chaque transaction de la période affichée
+function pointsSolde(periodes) {
+  const dans = new Set(periodes);
+  const comptes = analyse.compte === "tous" ? COMPTES : [analyse.compte];
+  // Toutes les transactions des comptes choisis, de la plus ancienne à la plus récente
+  const chrono = toutes.filter((t) => comptes.includes(t.compte))
+    .slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.ordre - b.ordre));
+  const dernier = {};   // dernier solde connu par compte
+  const points = [];
+  let depart = null;
+  chrono.forEach((t) => {
+    const avant = dernier[t.compte] ?? (t.solde !== null ? t.solde - t.montant : 0);
+    const apres = t.solde !== null ? t.solde : avant + t.montant;
+    if (dans.has(periodeT(t))) {
+      if (depart === null) {
+        // Solde juste avant la première transaction affichée
+        depart = comptes.reduce((s, c) => s + (c === t.compte ? avant : (dernier[c] ?? 0)), 0);
+      }
+      dernier[t.compte] = apres;
+      points.push({ t, solde: comptes.reduce((s, c) => s + (dernier[c] ?? 0), 0) });
+    } else dernier[t.compte] = apres;
+  });
+  return { points, depart: depart ?? 0 };
+}
+
+const jourMs = 86400000;
+function afficherSolde(periodes) {
+  document.querySelectorAll("#seg-compte button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === analyse.compte)));
+  const zone = $("so-g"), info = $("so-info");
+  info.hidden = true;
+  const { points, depart } = pointsSolde(periodes);
+  if (!points.length) {
+    zone.replaceChildren(el("p", "vide", "Aucune transaction sur cette période pour ce compte."));
+    $("so-stats").replaceChildren();
+    $("so-periode").textContent = "";
+    return;
+  }
+  const premier = points[0].t.date, dernierJour = points[points.length - 1].t.date;
+  $("so-periode").textContent = "Du " + jourMois(premier) + " " + premier.slice(0, 4) + " au " + jourMois(dernierJour) + " " + dernierJour.slice(0, 4);
+
+  // Chiffres : fin de période, plus bas, plus haut, évolution
+  let bas = points[0], haut = points[0];
+  points.forEach((p) => { if (p.solde < bas.solde) bas = p; if (p.solde > haut.solde) haut = p; });
+  const fin = points[points.length - 1].solde, evolution = fin - depart;
+  const stat = (lab, val, sous, classe) => {
+    const d = el("div", "so-stat");
+    const v = el("div", "v" + (classe ? " " + classe : ""), val);
+    if (sous) v.append(el("span", "s", " " + sous));
+    d.append(el("div", "l", lab), v);
+    return d;
+  };
+  $("so-stats").replaceChildren(
+    stat(points[points.length - 1].t === toutes.find((t) => comptesChoisis().includes(t.compte)) ? "Solde actuel" : "Fin de période", montantTexte(fin)),
+    stat("Plus bas", montantTexte(bas.solde), "le " + jourMois(bas.t.date), bas.solde < 0 ? "neg" : ""),
+    stat("Plus haut", montantTexte(haut.solde), "le " + jourMois(haut.t.date)),
+    stat("Sur la période", (evolution > 0 ? "+" : "") + montantTexte(evolution), "", evolution < 0 ? "neg" : evolution > 0 ? "pos" : ""));
+
+  // Échelles : temps en abscisse (plusieurs transactions d'un même jour se suivent), euros en ordonnée
+  const mobile = estMobile();
+  const L = Math.max(zone.clientWidth, 280), H = mobile ? 200 : 260;
+  const m = mobile ? { g: 42, d: 8, h: 10, b: 22 } : { g: 60, d: 12, h: 12, b: 24 };
+  const t0 = Date.parse(premier), t1 = Date.parse(dernierJour) + jourMs;
+  const parJour = new Map(), rang = new Map();
+  points.forEach((p) => parJour.set(p.t.date, (parJour.get(p.t.date) || 0) + 1));
+  const xs = points.map((p) => {
+    const k = rang.get(p.t.date) || 0;
+    rang.set(p.t.date, k + 1);
+    const frac = (k + 1) / (parJour.get(p.t.date) + 1);
+    return m.g + (Date.parse(p.t.date) - t0 + frac * jourMs) / (t1 - t0) * (L - m.g - m.d);
+  });
+  const vMin = Math.min(0, depart, bas.solde), vMax = Math.max(haut.solde, depart, 100);
+  const e = graduation(vMin, vMax);
+  const y = (v) => m.h + (e.max - v) / (e.max - e.min) * (H - m.h - m.b);
+  const svg = svgEl("svg", { width: L, height: H, viewBox: `0 0 ${L} ${H}`, class: "graph so-svg", role: "img",
+    "aria-label": "Solde après chaque transaction, de " + montantTexte(depart) + " à " + montantTexte(fin) });
+
+  // Grille et axes
+  for (let v = e.min; v <= e.max + 1e-6; v += e.pas) {
+    svg.append(svgEl("line", { x1: m.g, x2: L - m.d, y1: y(v), y2: y(v), class: Math.abs(v) < 1e-6 ? "axe0" : "grille" }));
+    svg.append(svgEl("text", { x: m.g - 6, y: y(v) + 4, "text-anchor": "end", class: "gl" }, mobile ? (Math.abs(v) >= 100000 ? (v / 100000).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " k€" : Math.round(v / 100) + " €") : etiquetteEuros(v)));
+  }
+  // Repères de mois (ou d'année si la période est longue)
+  const longue = (t1 - t0) / jourMs > 500;
+  const xDate = (iso) => m.g + (Date.parse(iso) - t0) / (t1 - t0) * (L - m.g - m.d);
+  const reperes = [];
+  for (let d = new Date(premier.slice(0, 7) + "-01T00:00:00Z"); d.getTime() <= t1; d.setUTCMonth(d.getUTCMonth() + 1)) {
+    const iso = d.toISOString().slice(0, 10);
+    if (Date.parse(iso) < t0 || (longue && iso.slice(5, 7) !== "01")) continue;
+    reperes.push(iso);
+  }
+  const pasEtiquette = Math.max(1, Math.ceil(reperes.length * (mobile ? 44 : 64) / (L - m.g)));
+  reperes.forEach((iso, i) => {
+    svg.append(svgEl("line", { x1: xDate(iso), x2: xDate(iso), y1: m.h, y2: H - m.b, class: "so-mois" }));
+    if (i % pasEtiquette === 0 && xDate(iso) + 34 < L) svg.append(svgEl("text", { x: xDate(iso) + 3, y: H - 6, class: "gl" },
+      longue ? iso.slice(0, 4) : MOIS_COURT[+iso.slice(5, 7) - 1] + (iso.slice(5, 7) === "01" ? " " + iso.slice(2, 4) : "")));
+  });
+
+  // Courbe en escalier : horizontale jusqu'à la transaction, puis verticale jusqu'au nouveau solde
+  let d = "M" + m.g + "," + y(depart).toFixed(1);
+  points.forEach((p, i) => { d += "H" + xs[i].toFixed(1) + "V" + y(p.solde).toFixed(1); });
+  d += "H" + (L - m.d);
+  const zeroY = y(0);
+  // Zone sous la courbe ; la partie sous 0 € (découvert) passe en rouge
+  const defs = svgEl("defs");
+  const clipH = svgEl("clipPath", { id: "so-haut" }), clipB = svgEl("clipPath", { id: "so-bas" });
+  clipH.append(svgEl("rect", { x: 0, y: 0, width: L, height: zeroY }));
+  clipB.append(svgEl("rect", { x: 0, y: zeroY, width: L, height: H }));
+  defs.append(clipH, clipB);
+  svg.append(defs);
+  const aire = d + "V" + zeroY.toFixed(1) + "H" + m.g + "Z";
+  svg.append(svgEl("path", { d: aire, class: "so-aire", "clip-path": "url(#so-haut)" }));
+  if (bas.solde < 0) {
+    svg.append(svgEl("path", { d: aire, class: "so-aire-neg", "clip-path": "url(#so-bas)" }));
+    svg.append(svgEl("line", { x1: m.g, x2: L - m.d, y1: zeroY, y2: zeroY, class: "so-zero" }));
+  }
+  svg.append(svgEl("path", { d, class: "so-ligne", "clip-path": "url(#so-haut)" }));
+  if (bas.solde < 0) svg.append(svgEl("path", { d, class: "so-ligne neg", "clip-path": "url(#so-bas)" }));
+
+  // Points remarquables : plus bas, plus haut, dernier
+  const iBas = points.indexOf(bas), iHaut = points.indexOf(haut);
+  [[iHaut, "plus haut", -9], [iBas, "plus bas", 18]].forEach(([i, texte, dy]) => {
+    svg.append(svgEl("circle", { cx: xs[i], cy: y(points[i].solde), r: 3.5, class: "so-marque" }));
+    if (!mobile) svg.append(svgEl("text", { x: xs[i], y: y(points[i].solde) + dy, "text-anchor": "middle", class: "gl so-etiq" }, texte));
+  });
+  svg.append(svgEl("circle", { cx: xs[xs.length - 1], cy: y(fin), r: 4, class: "so-fin" }));
+
+  // Repère qui suit la souris ou le doigt
+  const guide = svgEl("line", { y1: m.h, y2: H - m.b, class: "so-guide", visibility: "hidden" });
+  const point = svgEl("circle", { r: 5, class: "so-point", visibility: "hidden" });
+  svg.append(guide, point);
+  zone.replaceChildren(svg);
+
+  let actif = -1;
+  const montrer = (i) => {
+    if (i === actif) return;
+    actif = i;
+    const p = points[i], x = xs[i], yy = y(p.solde);
+    guide.setAttribute("x1", x); guide.setAttribute("x2", x); guide.setAttribute("visibility", "visible");
+    point.setAttribute("cx", x); point.setAttribute("cy", yy); point.setAttribute("visibility", "visible");
+    const ico = el("span", "ico");
+    if (p.t.statut === "validee" && indexSous.has(p.t.categorie)) ico.append(rondSous(p.t.categorie));
+    else ico.classList.add("ico-vide");
+    const texte = el("div", "so-i-texte");
+    texte.append(el("div", "so-i-date", capital(jourLong(p.t.date)) + (analyse.compte === "tous" ? ", " + p.t.compte : "")),
+      el("div", "so-i-nom", nomMarchand(p.t.libelle)),
+      el("div", "so-i-solde", "Solde après : " + montantTexte(p.solde)));
+    info.replaceChildren(ico, texte, el("div", "so-i-montant" + (p.t.montant > 0 ? " pos" : ""), (p.t.montant > 0 ? "+" : "") + montantTexte(p.t.montant)));
+    info.title = p.t.libelle + (estMobile() ? "\nToucher : voir cette transaction" : "\nClic sur la courbe : voir cette transaction");
+    info.hidden = false;
+    if (!estMobile()) {
+      // Bulle à côté du point, du côté où il reste de la place
+      const w = info.offsetWidth;
+      info.style.left = (x + 14 + w > L ? x - 14 - w : x + 14) + "px";
+      info.style.top = Math.max(0, Math.min(H - info.offsetHeight, yy - info.offsetHeight / 2)) + "px";
+    } else { info.style.left = ""; info.style.top = ""; }
+    info.dataset.id = p.t.id;
+  };
+  const versIndex = (clientX) => {
+    const r = svg.getBoundingClientRect();
+    const x = (clientX - r.left) * (L / r.width);
+    let lo = 0, hi = xs.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (xs[mid] < x) lo = mid + 1; else hi = mid; }
+    return lo > 0 && Math.abs(xs[lo - 1] - x) < Math.abs(xs[lo] - x) ? lo - 1 : lo;
+  };
+  svg.addEventListener("pointermove", (ev) => montrer(versIndex(ev.clientX)));
+  svg.addEventListener("pointerdown", (ev) => montrer(versIndex(ev.clientX)));
+  svg.addEventListener("pointerleave", (ev) => {
+    if (ev.pointerType === "mouse" && !estMobile()) { info.hidden = true; guide.setAttribute("visibility", "hidden"); point.setAttribute("visibility", "hidden"); actif = -1; }
+  });
+  svg.addEventListener("click", (ev) => { if (!estMobile() && actif >= 0) voirTransaction(points[actif].t.id); });
+  if (mobile) montrer(points.length - 1);   // sur iPhone, la carte montre d'abord la dernière transaction
+}
+
+// Voir une transaction dans l'onglet Transactions
+function voirTransaction(id) {
+  const t = toutes.find((x) => x.id === id);
+  if (!t) return;
+  ouvrirOnglet("liste");
+  $("f-compte").value = t.compte;
+  $("f-cat").value = "toutes";
+  $("f-type").value = "tous";
+  $("f-texte").value = t.libelle;
+  $("f-du").value = t.date;
+  $("f-au").value = t.date;
+  appliquerFiltres();
+}
+$("so-info").addEventListener("click", () => voirTransaction($("so-info").dataset.id));
+
 document.querySelectorAll("#seg-niveau button").forEach((b) => b.addEventListener("click", () => {
   analyse.niveau = b.dataset.v; analyse.hmSel = null; afficherAnalyse();
 }));
@@ -4002,7 +4250,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-04.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-04.5";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
