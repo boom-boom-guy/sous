@@ -542,6 +542,10 @@
     .sync-boutons { order: 3; margin: 0; }
     .sync-info { order: 3; padding: 0; }
   }
+
+  /* ---------- Mise à jour ---------- */
+  .bandeau-maj { background: var(--accent-fond); color: var(--accent); }
+  .bandeau-maj .lien { color: var(--accent); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -568,6 +572,11 @@
 </aside>
 
 <main>
+  <div class="bandeau bandeau-maj" id="bandeau-maj" hidden>
+    <strong>Nouvelle version disponible</strong>
+    <span>Elle ne sera utilisée qu'après ton accord.</span>
+    <button class="lien" id="appliquer-maj">Mettre à jour</button>
+  </div>
   <div class="bandeau" id="bandeau-demo" hidden>
     <strong>Démonstration</strong>
     <span>Données fictives. Tes vraies données ne sont pas touchées.</span>
@@ -767,6 +776,15 @@
         <button class="btn" id="demo-ouvrir">Voir la démonstration</button>
       </div>
       <div class="reglage">
+        <h2>Version de l'application</h2>
+        <p>L'application installée garde sa version et ne change jamais toute seule : une nouvelle version n'est utilisée
+          que lorsque tu cliques sur « Mettre à jour ». Version actuelle : <b id="version-app"></b>.</p>
+        <div class="rangee">
+          <button class="btn" id="chercher-maj">Rechercher une mise à jour</button>
+          <span class="aide" id="etat-maj"></span>
+        </div>
+      </div>
+      <div class="reglage">
         <h2>Effacer les transactions</h2>
         <p>Supprime toutes les transactions de ce navigateur. Les catégories sont conservées.</p>
         <button class="btn btn-danger" id="tout-effacer">Tout effacer…</button>
@@ -826,10 +844,10 @@ function premierJourMoisPrecedent(aujourdhui = new Date()) {
 }
 
 /* =====================================================================
-   2. LECTURE DU CSV DU CIC
+   2. LECTURE DU CSV DE LA BANQUE
    ===================================================================== */
 
-// Le CIC encode ses fichiers en "Windows-1252", pas en UTF-8.
+// Beaucoup de banques encodent leurs exports en "Windows-1252", pas en UTF-8.
 // On essaie UTF-8 d'abord ; si ça échoue, on lit en Windows-1252.
 function decoderTexte(buffer) {
   let texte;
@@ -909,7 +927,7 @@ function analyserCSV(texte, compte) {
   if (tableau.length < 2) throw new Error("Le fichier est vide ou illisible.");
 
   // On repère les colonnes par leur NOM (et non leur position) :
-  // si le CIC change l'ordre des colonnes, l'import continue de fonctionner.
+  // si la banque change l'ordre des colonnes, l'import continue de fonctionner.
   const noms = tableau[0].map(simplifier).map((s) => s.trim());
   const col = {
     date: noms.indexOf("date"),
@@ -967,7 +985,7 @@ function analyserCSV(texte, compte) {
    ===================================================================== */
 
 // Liste de départ : tu peux tout renommer, ajouter ou supprimer dans l'application.
-// Couleurs inspirées de Bankin. Icônes : bibliothèque Lucide (licence ISC).
+// Palette de couleurs vives. Icônes : bibliothèque Lucide (licence ISC).
 const PALETTE = ["#4f7cf1", "#ffa41b", "#19c3c0", "#f2416b", "#22b867", "#86cdf5", "#6c73b8", "#c39ad6", "#ff8bbf", "#f4b07c", "#9aa2ab"];
 const CATEGORIES_DEFAUT = [
   { id: "logement", nom: "Logement", couleur: "#4f7cf1", icone: "house", sous: [["logement.loyer", "Loyer ou crédit", "key-round"],
@@ -3507,10 +3525,53 @@ $("f-reset").addEventListener("click", () => {
 $("plus").addEventListener("click", ajouterLignes);
 $("regrouper").addEventListener("change", afficherInbox);
 
-// Fonctionnement hors connexion une fois installée (uniquement quand la page est servie en HTTPS)
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-  navigator.serviceWorker.register("sw.js").catch(() => { /* sans conséquence : l'application marche quand même */ });
+/* =====================================================================
+   VERSION FIGÉE ET MISES À JOUR
+   Une fois installée, l'application utilise toujours sa copie locale.
+   Une nouvelle version publiée en ligne est téléchargée en attente,
+   et n'est utilisée qu'après un clic sur « Mettre à jour ».
+   ===================================================================== */
+const VERSION_APP = "2026-12-04.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+$("version-app").textContent = VERSION_APP;
+let enregistrementSW = null;
+
+function signalerMiseAJour(attente) {
+  $("bandeau-maj").hidden = !attente;
+  $("etat-maj").textContent = attente ? "Une nouvelle version attend ton accord (bandeau en haut de l'écran)." : "";
 }
+function surveiller(reg) {
+  if (reg.waiting && navigator.serviceWorker.controller) signalerMiseAJour(true);
+  reg.addEventListener("updatefound", () => {
+    const nouveau = reg.installing;
+    if (!nouveau) return;
+    nouveau.addEventListener("statechange", () => {
+      // « installed » avec une version déjà en service = mise à jour en attente
+      if (nouveau.state === "installed" && navigator.serviceWorker.controller) signalerMiseAJour(true);
+    });
+  });
+}
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").then((reg) => { enregistrementSW = reg; surveiller(reg); })
+    .catch(() => { /* sans conséquence : l'application marche quand même, sans mode hors connexion */ });
+  // Quand la nouvelle version prend la main, on recharge la page une seule fois
+  let recharge = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!recharge) { recharge = true; location.reload(); } });
+}
+$("appliquer-maj").addEventListener("click", () => {
+  const attente = enregistrementSW && enregistrementSW.waiting;
+  if (attente) attente.postMessage({ type: "activer" });
+});
+$("chercher-maj").addEventListener("click", async () => {
+  if (!enregistrementSW) { $("etat-maj").textContent = "Les mises à jour ne sont gérées que sur la version en ligne installée."; return; }
+  $("etat-maj").textContent = "Recherche en cours…";
+  try {
+    await enregistrementSW.update();
+    if (enregistrementSW.waiting || enregistrementSW.installing) signalerMiseAJour(true);
+    else $("etat-maj").textContent = "Tu as déjà la dernière version.";
+  } catch (e) {
+    $("etat-maj").textContent = "Impossible de vérifier : es-tu connecté à Internet ?";
+  }
+});
 
 // Icônes de la navigation et des petits boutons
 document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset.ico)));
