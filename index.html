@@ -310,6 +310,24 @@
   .note-zone input { flex: 1; height: 28px; }
   .note-l { color: var(--doux); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   .cat-c { display: inline-flex; align-items: center; gap: 6px; }
+  /* Catégorie modifiable dans la liste des transactions */
+  .cat-b { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 8px 2px 2px; margin-left: -2px;
+    border: 1px solid transparent; border-radius: 99px; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+  .cat-b:hover, .cat-b:focus-visible { border-color: var(--trait); background: var(--surface); }
+  .cat-b.vide { color: var(--pale); padding-left: 8px; }
+  .cat-b .cat-b-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Téléphone : grille des catégories, puis leurs sous-catégories */
+  .g-cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 6px 0 4px; }
+  .g-cat { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; min-height: 82px;
+    padding: 10px 4px 8px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface);
+    font: inherit; font-size: 12px; line-height: 1.2; color: var(--encre); text-align: center; cursor: pointer; }
+  .g-cat:active { background: var(--survol); }
+  .g-cat.choisie { border-color: var(--accent); background: var(--accent-fond); }
+  .g-cat .rond { width: 34px; height: 34px; flex: none; }
+  .g-cat-n { overflow-wrap: anywhere; }
+  .g-retour { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0; border: 0; background: none;
+    font: inherit; font-size: 15px; color: var(--accent); cursor: pointer; }
+  .g-retour svg { width: 18px; height: 18px; }
   .rep .n { display: flex; align-items: center; gap: 8px; }
 
   /* ---------- Fenêtres de choix (catégorie, icône) ---------- */
@@ -685,8 +703,9 @@
     #o-liste td.lib { grid-column: 1 / 4; grid-row: 1; max-width: none; font-weight: 600; overflow-wrap: anywhere; }
     #o-liste td.m { grid-column: 4; grid-row: 1; white-space: nowrap; }
     #o-liste td:nth-child(1) { grid-column: 1; grid-row: 2; font-size: 13px; }
-    #o-liste td.cat { grid-column: 2; grid-row: 2; font-size: 13px; }
-    #o-liste td:nth-child(4) { grid-column: 3; grid-row: 2; }
+    #o-liste td.cat { grid-column: 2 / 4; grid-row: 2; font-size: 13px; min-width: 0; }
+    #o-liste td.cat .cat-b { min-height: 36px; }
+    #o-liste td:nth-child(4) { grid-column: 4; grid-row: 2; text-align: right; }
     #o-liste td.col-s { display: none; }
     #o-liste td:last-child { grid-column: 1 / -1; grid-row: 3; text-align: left; margin: 2px 0 0 -8px; }
     #o-liste .note-l { font-weight: 400; white-space: normal; }
@@ -2133,6 +2152,32 @@ function rondSous(id, petit) {
   return x ? rond(x.cat.couleur, iconeSous(x), petit) : rond("#9aa2ab", "circle-help", petit);
 }
 
+// ----- Grille des catégories (téléphone) -----
+// Au lieu d'une très longue liste, on montre les catégories en tuiles ;
+// un toucher ouvre ses sous-catégories, « Toutes les catégories » revient en arrière.
+const petitEcran = () => window.innerWidth < 600;
+function grilleCategories(valeur, quandCat) {
+  const g = el("div", "g-cats");
+  const courante = indexSous.get(valeur)?.cat;
+  categories.forEach((c) => {
+    const b = el("button", "g-cat" + (c === courante ? " choisie" : ""));
+    b.type = "button";
+    b.append(rond(c.couleur, c.icone), el("span", "g-cat-n", c.nom));
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", () => quandCat(c));
+    g.append(b);
+  });
+  return g;
+}
+function boutonRetour(action) {
+  const b = el("button", "g-retour");
+  b.type = "button";
+  b.append(icone("chevron-left"), "Toutes les catégories");
+  b.addEventListener("mousedown", (e) => e.preventDefault());
+  b.addEventListener("click", action);
+  return b;
+}
+
 // ----- Fenêtre flottante (une seule à la fois) -----
 const pop = $("pop");
 let popAncre = null;
@@ -2198,7 +2243,7 @@ function choisirCategorie(ancre, { valeur, suggestion, texte }, quandChoisi) {
   const liste = el("div", "choix-liste");
   liste.setAttribute("role", "listbox");
   boite.append(champ, liste);
-  let options = [], actif = 0;
+  let options = [], actif = 0, catOuverte = null;
 
   const choisir = (id) => { fermerPop(); quandChoisi(id); };
   const marquer = (i) => {
@@ -2228,10 +2273,20 @@ function choisirCategorie(ancre, { valeur, suggestion, texte }, quandChoisi) {
     liste.replaceChildren();
     options = [];
     if (!q) {
+      if (petitEcran() && catOuverte) {
+        liste.append(boutonRetour(() => { catOuverte = null; rendre(); }));
+        titre(catOuverte.nom, catOuverte);
+        catOuverte.sous.forEach((x) => option(x.id, ""));
+        marquer(-1);
+        return;
+      }
       if (suggestion && indexSous.has(suggestion)) { titre("Suggestion"); option(suggestion); }
       const rec = recentes(5).filter((id) => id !== suggestion);
       if (rec.length) { titre("Récentes"); rec.forEach((id) => option(id)); }
-      categories.forEach((c) => { titre(c.nom, c); c.sous.forEach((x) => option(x.id, "")); });
+      if (petitEcran()) {
+        titre("Toutes les catégories");
+        liste.append(grilleCategories(valeur, (c) => { catOuverte = c; rendre(); liste.scrollTop = 0; }));
+      } else categories.forEach((c) => { titre(c.nom, c); c.sous.forEach((x) => option(x.id, "")); });
     } else {
       categories.forEach((c) => c.sous.forEach((x) => {
         if (simplifier(x.nom).includes(q) || simplifier(c.nom).includes(q)) option(x.id);
@@ -2245,7 +2300,7 @@ function choisirCategorie(ancre, { valeur, suggestion, texte }, quandChoisi) {
   rendre();
   ouvrirPop(ancre, boite);
   marquer(0);
-  champ.focus();
+  if (!petitEcran()) champ.focus();   // sur téléphone, pas de clavier qui cache la grille
 }
 
 // ----- Choix d'une icône -----
@@ -2933,12 +2988,23 @@ function ajouterLignes() {
     tdLib.title = l.libelle + (l.note ? "\nNote : " + l.note : "");
     const valide = l.statut === "validee";
     const tdCat = el("td", "cat" + (valide ? "" : " doux"));
+    // La catégorie se change d'un clic, sans repasser par « À traiter »
+    const bCat = el("button", "cat-b");
+    bCat.type = "button";
     if (valide && indexSous.has(l.categorie)) {
-      const c = el("span", "cat-c");
-      c.append(rondSous(l.categorie, true), indexSous.get(l.categorie).sous.nom);
-      c.title = nomCategorie(l.categorie);
-      tdCat.append(c);
-    } else tdCat.textContent = valide ? "Catégorie supprimée" : STATUTS_TEXTE[l.statut];
+      bCat.append(rondSous(l.categorie, true), el("span", "cat-b-n", indexSous.get(l.categorie).sous.nom));
+      bCat.title = nomCategorie(l.categorie) + ". Clic pour changer.";
+    } else {
+      bCat.classList.add("vide");
+      bCat.append(el("span", "cat-b-n", valide ? "Catégorie supprimée" : STATUTS_TEXTE[l.statut]));
+      bCat.title = "Choisir une catégorie";
+    }
+    bCat.addEventListener("click", () => {
+      if (dejaOuvert(bCat)) { fermerPop(); return; }
+      choisirCategorie(bCat, { valeur: valide ? l.categorie : "", suggestion: valide ? "" : suggerer(l, memoire, new Set(indexSous.keys())) },
+        (id) => changerCategorie(l.id, id));
+    });
+    tdCat.append(bCat);
     const tdMois = el("td");
     const moisL = mb(l), defautL = moisParDefaut(l.date, jourBascule);
     const bM = el("button", "mois-b num" + (moisL !== l.date.slice(0, 7) ? " decale" : ""), MOIS_COURT[+moisL.slice(5, 7) - 1]);
@@ -2970,6 +3036,20 @@ function ajouterLignes() {
   nbAffichees += lot.length;
   $("plus").hidden = nbAffichees >= filtrees.length;
   $("plus").textContent = "Afficher plus (" + (filtrees.length - nbAffichees) + ")";
+}
+
+// Change la catégorie d'une transaction depuis la liste (elle devient « validée »)
+async function changerCategorie(id, sousId) {
+  const t = toutes.find((x) => x.id === id);
+  if (!t || !indexSous.has(sousId) || (t.statut === "validee" && t.categorie === sousId)) return;
+  // On garde la même position dans la liste après la mise à jour
+  const deja = nbAffichees, zones = [document.scrollingElement, document.querySelector("main")];
+  const positions = zones.map((z) => z && z.scrollTop);
+  await ecrireLignes([{ ...propre(t), statut: "validee", categorie: sousId }]);
+  await recharger();
+  while (nbAffichees < deja && nbAffichees < filtrees.length) ajouterLignes();
+  zones.forEach((z, i) => { if (z) z.scrollTop = positions[i]; });
+  toast("Classée dans " + nomCategorie(sousId));
 }
 
 async function modifierNote(id) {
@@ -3429,6 +3509,7 @@ function ficheTransaction(items) {
   recherche.className = "f-champ";
   const zoneCats = el("div", "f-cats");
   zoneCats.setAttribute("role", "listbox");
+  let catOuverte = null;
   const option = (id, contexte) => {
     const x = indexSous.get(id);
     const b = el("button", "f-opt" + (id === etat.valeur ? " choisie" : ""));
@@ -3461,10 +3542,21 @@ function ficheTransaction(items) {
     const q = simplifier(recherche.value.trim());
     zoneCats.replaceChildren();
     if (!q) {
+      if (catOuverte) {
+        zoneCats.append(boutonRetour(() => { catOuverte = null; rendre(); }));
+        intertitre(catOuverte.nom, catOuverte);
+        catOuverte.sous.forEach((x) => option(x.id, ""));
+        return;
+      }
       if (sugg && indexSous.has(sugg)) { intertitre("Suggestion"); option(sugg); }
       const rec = recentes(5).filter((id) => id !== sugg);
       if (rec.length) { intertitre("Récentes"); rec.forEach((id) => option(id)); }
-      categories.forEach((c) => { intertitre(c.nom, c); c.sous.forEach((x) => option(x.id, "")); });
+      intertitre("Toutes les catégories");
+      zoneCats.append(grilleCategories(etat.valeur, (c) => {
+        catOuverte = c;
+        rendre();
+        zoneCats.scrollIntoView({ block: "start", behavior: "smooth" });
+      }));
     } else {
       let n = 0;
       categories.forEach((c) => c.sous.forEach((x) => {
@@ -4429,7 +4521,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-04.6";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-05.1";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
