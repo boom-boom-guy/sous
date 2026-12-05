@@ -73,6 +73,19 @@ async function installerSiBesoin() {
 // 2. Charge l'application et lui donne le classeur
 async function chargerPage() {
   await vue.loadHTML(fm.readString(cheminApp), SITE);
+  // Copie trop ancienne (d'avant la prise en charge de Scriptable) : proposer la dernière version
+  const compatible = await vue.evaluateJavaScript("typeof pontScriptable !== 'undefined'", false);
+  if (!compatible) {
+    const choix = await alerte("Mise à jour nécessaire",
+      "Ta copie de l'application est trop ancienne pour fonctionner dans Scriptable. Télécharger la dernière version ?",
+      ["Télécharger"]);
+    if (choix === -1) throw new Error("Application trop ancienne : mise à jour refusée.");
+    fm.writeString(cheminApp, await telechargerApp());
+    await vue.loadHTML(fm.readString(cheminApp), SITE);
+    if (!(await vue.evaluateJavaScript("typeof pontScriptable !== 'undefined'", false))) {
+      throw new Error("La version en ligne ne prend pas encore en charge Scriptable. Réessaie dans quelques minutes.");
+    }
+  }
   const c = await lireClasseur();
   derniereDate = c.t;
   const r = await vue.evaluateJavaScript(
