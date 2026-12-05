@@ -4028,9 +4028,14 @@ async function syncAuto() {
     if ((await poignee.queryPermission({ mode: "readwrite" })) !== "granted") { etatAuto = "permission"; return; }
     // 1. Récupérer, seulement si le classeur a changé depuis la dernière lecture
     const f = await poignee.getFile();
+    let incomplet = false;
     if (f.size > 0 && f.lastModified !== (await lireLocal("syncDernierLu"))) {
       const r = analyserClasseur(await lireClasseur(await f.arrayBuffer()));
       const { nouveautes, reglagesMaj } = await fusionner(r);
+      // Le classeur n'a pas tout ce que cet appareil connaît (ex. remplacé par une copie plus ancienne) :
+      // on le réécrit en entier, rien n'est perdu
+      const dansFichier = new Set(r.transactions.map((t) => t.id));
+      incomplet = toutes.some((t) => !dansFichier.has(t.id));
       await ecrireLocal("syncDernierLu", f.lastModified);
       if (nouveautes || reglagesMaj) {
         toast("Synchronisé : " + (nouveautes ? pl(nouveautes, "transaction") + " reçue" + (nouveautes > 1 ? "s" : "") : "réglages mis à jour") +
@@ -4039,7 +4044,7 @@ async function syncAuto() {
     }
     // 2. Publier, s'il reste des changements faits ici (ou si le classeur est vide)
     const aPublier = toutes.some((t) => t.aPublier) || !!(await lireLocal("reglagesAPublier"));
-    if (aPublier || f.size === 0) {
+    if (aPublier || incomplet || f.size === 0) {
       const w = await poignee.createWritable();
       await w.write(await fabriquerClasseur());
       await w.close();
@@ -5028,7 +5033,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-05.5";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-05.6";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 

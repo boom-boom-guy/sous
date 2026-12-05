@@ -51,11 +51,30 @@ async function telechargerApp() {
   return html;
 }
 
-// Lit le classeur (vide s'il n'existe pas encore : l'application le créera)
+// Sur iPhone, un fichier iCloud pas encore téléchargé n'existe que sous forme de « fantôme »
+// nommé .comptes.xlsx.icloud : il faut le télécharger avant de pouvoir le lire.
+const cheminFantome = fm.joinPath(dossier, "." + NOM_CLASSEUR + ".icloud");
+const classeurPresent = () => fm.fileExists(cheminClasseur) || fm.fileExists(cheminFantome);
+
+// Lit le classeur. Renvoie null s'il n'existe vraiment pas.
 async function lireClasseur() {
-  if (!fm.fileExists(cheminClasseur)) return { b64: "", t: 0 };
+  if (!classeurPresent()) return null;
   await fm.downloadFileFromiCloud(cheminClasseur);
+  if (!fm.fileExists(cheminClasseur)) throw new Error("Le classeur n'a pas pu être téléchargé depuis iCloud. Vérifie ta connexion et relance.");
   return { b64: fm.read(cheminClasseur).toBase64String(), t: fm.modificationDate(cheminClasseur).getTime() };
+}
+
+// Pas de classeur : on ne crée un classeur neuf qu'avec ton accord
+async function classeurOuCreation() {
+  const c = await lireClasseur();
+  if (c) return c;
+  console.log("Contenu du dossier MesComptes : " + JSON.stringify(fm.listContents(dossier)));
+  const choix = await alerte("Classeur introuvable",
+    "Aucun « " + NOM_CLASSEUR + " » dans iCloud Drive › Scriptable › MesComptes. Si tu viens de l'y mettre, " +
+    "annule, attends qu'iCloud le synchronise, puis relance. Sinon, l'application peut en créer un nouveau, vide.",
+    ["Créer un classeur vide"]);
+  if (choix === -1) throw new Error("Pas de classeur : relance quand il sera dans le dossier MesComptes.");
+  return { b64: "", t: 0 };
 }
 
 // 1. Première installation : on demande avant de télécharger
@@ -87,7 +106,7 @@ async function chargerPage() {
       throw new Error("La version en ligne ne prend pas encore en charge Scriptable. Réessaie dans quelques minutes.");
     }
   }
-  const c = await lireClasseur();
+  const c = await classeurOuCreation();
   derniereDate = c.t;
   const r = await vue.evaluateJavaScript(
     "pontScriptable.init(" + JSON.stringify(c.b64) + ", " + c.t + ", " + JSON.stringify(NOM_CLASSEUR) + ")" +
@@ -105,10 +124,10 @@ async function chargerPage() {
 
 // 3. Un autre appareil a-t-il écrit le classeur ?
 async function surveillerClasseur() {
-  if (!ouverte || !fm.fileExists(cheminClasseur)) return;
+  if (!ouverte || !classeurPresent()) return;
   try {
     await fm.downloadFileFromiCloud(cheminClasseur);
-    if (fm.modificationDate(cheminClasseur).getTime() === derniereDate) return;
+    if (!fm.fileExists(cheminClasseur) || fm.modificationDate(cheminClasseur).getTime() === derniereDate) return;
     const c = await lireClasseur();
     derniereDate = c.t;
     await vue.evaluateJavaScript("pontScriptable.maj(" + JSON.stringify(c.b64) + ", " + c.t + "); 1", false);
