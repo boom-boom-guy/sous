@@ -509,6 +509,72 @@
     .bu-detail { padding-left: 0; }
   }
 
+  /* ---------- Sélection multiple ---------- */
+  /* Ordinateur : une case apparaît sur l'icône au survol (ou dès qu'une ligne est cochée) */
+  .ico { position: relative; }
+  .sel-case { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .ico .sel-case { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+  .r:hover .ico .sel-case, .r.sel .ico .sel-case, body.sel-actif .r .ico .sel-case { opacity: 1; width: 18px; height: 18px; inset: 7px; }
+  .r:hover .ico .rond, .r.sel .ico .rond, body.sel-actif .r .ico .rond { visibility: hidden; }
+  .r.sel, tr.sel { background: var(--accent-fond); }
+  .sel-th, .sel-td { width: 26px; padding-right: 0 !important; }
+  .sel-tout-l { margin-right: 14px; }
+  .btn-sel { display: none; }
+  /* Barre d'actions */
+  .barre-sel { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 25; display: flex; align-items: center;
+    gap: 6px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--encre); color: var(--surface);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18); white-space: nowrap; max-width: calc(100vw - 32px); }
+  .barre-sel[hidden] { display: none; }
+  .bs-info { margin-right: 8px; }
+  .bs-info .num { opacity: .7; margin-left: 6px; }
+  .bs-actions { display: flex; align-items: center; gap: 6px; }
+  .bs-b { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px;
+    background: color-mix(in srgb, var(--surface) 14%, transparent); color: inherit; font: inherit; cursor: pointer; }
+  .bs-b:hover { background: color-mix(in srgb, var(--surface) 24%, transparent); }
+  .bs-b svg { width: 16px; height: 16px; }
+  .bs-b.bs-p { background: var(--accent); color: #fff; font-weight: 600; }
+  .bs-b .l-court { display: none; }
+  .bs-x { width: 34px; height: 34px; border: 0; border-radius: 8px; background: none; color: inherit; opacity: .7; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; }
+  .bs-x svg { width: 16px; height: 16px; }
+  body.sel-actif main { padding-bottom: 90px; }
+  body.sel-actif .toast { bottom: 84px; }
+  @media (max-width: 760px) {
+    .btn-sel { display: inline-flex; margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none;
+      font: inherit; font-size: 16px; color: var(--accent); cursor: pointer; }
+    .ico .sel-case, .sel-th, .sel-td, .droite-t .sel-tout-l { display: none; }
+    /* Mode sélection : un rond à cocher devant chaque ligne ; un toucher coche au lieu d'ouvrir */
+    .rm > .sel-case { display: none; }
+    body.mode-sel .rm > .sel-case, body.mode-sel #o-liste td.sel-td { display: block; }
+    .rm > .sel-case, #o-liste .sel-td .sel-case { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px;
+      border: 2px solid var(--trait-fort); border-radius: 50%; background: var(--surface); }
+    .rm > .sel-case:checked, #o-liste .sel-td .sel-case:checked { border-color: var(--accent); background: var(--accent)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 14px no-repeat; }
+    .rm > .sel-case:indeterminate { border-color: var(--accent); background: var(--accent-fond); }
+    body.mode-sel .rm-ok { display: none; }
+    .rm.sel { background: var(--accent-fond); margin: 0 -14px; padding: 0 14px; }
+    .rm, #o-liste tbody tr { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #o-liste tbody tr { position: relative; }
+    body.mode-sel #o-liste tbody tr { padding-left: 40px; }
+    #o-liste td.sel-td { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); }
+    body.mode-sel #o-liste td.sel-td { display: block; }
+    tr.sel { background: var(--accent-fond) !important; }
+    .barre-sel { left: 0; right: 0; bottom: 0; transform: none; max-width: none; flex-direction: column; align-items: stretch; gap: 8px;
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); border-radius: 0; background: var(--surface); color: var(--encre);
+      border-top: 1px solid var(--trait); box-shadow: 0 -4px 16px rgba(0, 0, 0, .06); z-index: 35; }
+    .bs-info { margin: 0; text-align: center; font-size: 13px; color: var(--doux); }
+    .bs-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; }
+    .bs-b { flex-direction: column; justify-content: center; gap: 4px; height: 56px; padding: 0 2px; border-radius: 10px;
+      background: var(--survol); font-size: 12px; }
+    .bs-b:hover { background: var(--survol); }
+    .bs-b svg { width: 20px; height: 20px; }
+    .bs-b .l-long { display: none; }
+    .bs-b .l-court { display: inline; }
+    .bs-x { display: none; }
+    body.sel-actif main { padding-bottom: 150px; }
+    body.sel-actif .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
+  }
+
   /* ---------- Matrice (heatmap) de l'analyse ---------- */
   .hm-zone { overflow-x: auto; }
   table.hm { border-collapse: separate; border-spacing: 2px; width: auto; min-width: 100%; font-size: 12px; }
@@ -702,10 +768,10 @@
     #o-liste td { padding: 0; border: 0; white-space: normal; }
     #o-liste td.lib { grid-column: 1 / 4; grid-row: 1; max-width: none; font-weight: 600; overflow-wrap: anywhere; }
     #o-liste td.m { grid-column: 4; grid-row: 1; white-space: nowrap; }
-    #o-liste td:nth-child(1) { grid-column: 1; grid-row: 2; font-size: 13px; }
+    #o-liste td.d-col { grid-column: 1; grid-row: 2; font-size: 13px; }
     #o-liste td.cat { grid-column: 2 / 4; grid-row: 2; font-size: 13px; min-width: 0; }
     #o-liste td.cat .cat-b { min-height: 36px; }
-    #o-liste td:nth-child(4) { grid-column: 4; grid-row: 2; text-align: right; }
+    #o-liste td:nth-child(5) { grid-column: 4; grid-row: 2; text-align: right; }
     #o-liste td.col-s { display: none; }
     #o-liste td:last-child { grid-column: 1 / -1; grid-row: 3; text-align: left; margin: 2px 0 0 -8px; }
     #o-liste .note-l { font-weight: 400; white-space: normal; }
@@ -834,7 +900,8 @@
   <section id="o-inbox" role="tabpanel" aria-label="À traiter">
     <header class="tete">
       <h1>À traiter</h1><span class="doux" id="inbox-nb"></span>
-      <div class="droite-t"><label class="case"><input type="checkbox" id="regrouper" checked> Regrouper les libellés similaires</label></div>
+      <button type="button" class="btn-sel" data-vue="inbox">Sélectionner</button>
+      <div class="droite-t"><label class="case sel-tout-l"><input type="checkbox" id="sel-tout-inbox"> Tout sélectionner</label><label class="case"><input type="checkbox" id="regrouper" checked> Regrouper les libellés similaires</label></div>
     </header>
     <div id="inbox"></div>
     <div class="clavier" id="clavier">
@@ -935,7 +1002,7 @@
 
   <!-- ===== Transactions ===== -->
   <section id="o-liste" role="tabpanel" aria-label="Transactions" hidden>
-    <header class="tete"><h1>Transactions</h1></header>
+    <header class="tete"><h1>Transactions</h1><button type="button" class="btn-sel" data-vue="liste">Sélectionner</button></header>
     <div class="filtres">
       <input type="search" id="f-texte" placeholder="Rechercher un libellé" aria-label="Rechercher un libellé">
       <button class="btn btn-filtres" id="btn-filtres" type="button" aria-expanded="false">Filtres</button>
@@ -954,7 +1021,7 @@
     <div class="bloc defile">
       <table>
         <thead>
-          <tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Mois</th><th class="droite">Montant</th><th class="droite col-s">Solde</th><th></th></tr>
+          <tr><th class="sel-th"><input type="checkbox" class="sel-case" id="sel-tout-liste" aria-label="Tout sélectionner"></th><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Mois</th><th class="droite">Montant</th><th class="droite col-s">Solde</th><th></th></tr>
         </thead>
         <tbody id="corps"></tbody>
       </table>
@@ -1054,6 +1121,18 @@
 </nav>
 <div class="voile" id="voile" hidden></div>
 <div class="feuille-b" id="feuille" role="dialog" aria-modal="true" aria-labelledby="feuille-titre" hidden></div>
+<div class="barre-sel" id="barre-sel" role="toolbar" aria-label="Actions sur la sélection" hidden>
+  <div class="bs-info"><b id="bs-nb"></b><span class="num" id="bs-total"></span></div>
+  <div class="bs-actions">
+    <button type="button" class="bs-b bs-p" id="bs-sugg" data-ico="check-check"><span class="l-long">Valider les suggestions</span><span class="l-court">Valider</span></button>
+    <button type="button" class="bs-b" id="bs-cat" data-ico="tag"><span class="l-long">Classer dans…</span><span class="l-court">Catégorie</span></button>
+    <button type="button" class="bs-b" id="bs-mois" data-ico="calendar"><span class="l-long">Mois</span><span class="l-court">Mois</span></button>
+    <button type="button" class="bs-b" id="bs-note" data-ico="pencil"><span class="l-long">Note</span><span class="l-court">Note</span></button>
+    <button type="button" class="bs-b" id="bs-inbox" data-ico="inbox"><span class="l-long">Renvoyer dans À traiter</span><span class="l-court">À traiter</span></button>
+    <button type="button" class="bs-b" id="bs-tout"><span class="l-long">Tout sélectionner</span><span class="l-court">Tout</span></button>
+    <button type="button" class="bs-x" id="bs-fin" data-ico="x" aria-label="Tout désélectionner"></button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
@@ -2085,6 +2164,7 @@ async function recharger() {
    8. ONGLETS
    ===================================================================== */
 function ouvrirOnglet(nom) {
+  if (typeof finSelection === "function" && (selection.size || modeSel)) finSelection();
   document.querySelectorAll(".onglets button").forEach((b) => {
     const actif = b.dataset.o === nom;
     b.setAttribute("aria-selected", String(actif));
@@ -2456,9 +2536,11 @@ function actions(suggestion, liste, texteBouton, noteInitiale, groupe) {
   const etat = { valeur: suggestion || "", suggestion, mois: null, raison: raisonDe(liste) };   // mois : null = celui par défaut de chaque transaction
   const ico = el("span", "ico");
   const dessinerIco = () => {
+    const cb = ico.querySelector(".sel-case");   // la case de sélection reste en place
     ico.replaceChildren();
     ico.className = "ico" + (indexSous.has(etat.valeur) ? "" : " ico-vide");
     if (indexSous.has(etat.valeur)) ico.append(rondSous(etat.valeur));
+    if (cb) ico.append(cb);
   };
   const bMois = el("button", "mois-b num");
   bMois.type = "button";
@@ -2522,6 +2604,7 @@ function blocNom(t, extra, brut) {
 function ligneInbox({ t, sugg }, dansGroupe) {
   const a = actions(sugg, [t], "Valider", t.note);
   const r = el("div", "r");
+  a.ico.append(caseSelection([t.id], r, "inbox"));
   r.append(a.ico, blocNom(t, dansGroupe ? el("span", "meta doux num", dateCourte(t.date)) : null), a.pill, a.bMois,
     el("div", "m num" + (t.montant > 0 ? " pos" : ""), montantTexte(t.montant)), a.bNote, a.ok, a.zone);
   return r;
@@ -2547,6 +2630,7 @@ function blocGroupe(cle, groupe) {
   });
   const a = actions(sugg, groupe.map((x) => x.t), "Valider " + groupe.length, "", true);
   const r = el("div", "r groupe");
+  a.ico.append(caseSelection(groupe.map((x) => x.t.id), r, "inbox"));
   r.append(a.ico, blocNom(groupe[0].t, tog,
       groupe[0].t.libelle + ", du " + dateCourte(groupe[groupe.length - 1].t.date) + " au " + dateCourte(groupe[0].t.date)),
     a.pill, a.bMois, el("div", "m num" + (total > 0 ? " pos" : ""), montantTexte(total)), a.bNote, a.ok, a.zone);
@@ -2559,10 +2643,13 @@ function blocGroupe(cle, groupe) {
   return frag;
 }
 
-function afficherInbox() {
+// Affiche « À traiter » puis remet les cases cochées à jour
+function afficherInbox() { afficherInboxListe(); majSelection(); }
+function afficherInboxListe() {
   fermerPop();
   const zone = $("inbox");
   zone.replaceChildren();
+  lignesSel.inbox = [];
   const aTraiter = toutes.filter((t) => t.statut === "a_traiter");
   $("inbox-compteur").textContent = aTraiter.length;
   $("inbox-compteur").classList.toggle("actif", aTraiter.length > 0);
@@ -2578,9 +2665,11 @@ function afficherInbox() {
   }
   const sousExistantes = new Set(indexSous.keys());
   raisons.clear();
+  suggestions.clear();
   const items = aTraiter.map((t) => {
     const d = suggererDetail(t, memoire, sousExistantes);
     if (d.id) raisons.set(t.id, d.raison);
+    suggestions.set(t.id, d.id);
     return { t, sugg: d.id };
   });
   // Un intertitre par jour (les groupes se rangent au jour de leur opération la plus récente)
@@ -2966,6 +3055,7 @@ function appliquerFiltres() {
   );
   nbAffichees = 0;
   $("corps").replaceChildren();
+  lignesSel.liste = [];
   ajouterLignes();
 
   let depenses = 0, entrees = 0;
@@ -3032,12 +3122,15 @@ function ajouterLignes() {
       b.addEventListener("click", () => renvoyerInbox(l.id));
       tdAction.append(b);
     }
-    tr.append(el("td", "num doux", dateMoyenne(l.date)), tdLib, tdCat, tdMois,
+    const tdSel = el("td", "sel-td");
+    tdSel.append(caseSelection([l.id], tr, "liste"));
+    tr.append(tdSel, el("td", "num doux d-col", dateMoyenne(l.date)), tdLib, tdCat, tdMois,
       el("td", "droite m num" + (l.montant > 0 ? " pos" : ""), montantTexte(l.montant)),
       el("td", "droite s num col-s", l.solde === null ? "" : montantTexte(l.solde)), tdAction);
     corps.append(tr);
   });
   nbAffichees += lot.length;
+  majSelection();
   $("plus").hidden = nbAffichees >= filtrees.length;
   $("plus").textContent = "Afficher plus (" + (filtrees.length - nbAffichees) + ")";
 }
@@ -3055,6 +3148,191 @@ async function changerCategorie(id, sousId) {
   zones.forEach((z, i) => { if (z) z.scrollTop = positions[i]; });
   toast("Classée dans " + nomCategorie(sousId));
 }
+
+/* =====================================================================
+   12 bis. SÉLECTION MULTIPLE
+   Ordinateur : une case sur chaque ligne (Maj + clic coche une plage).
+   iPhone : appui long sur une ligne (ou bouton « Sélectionner »), puis toucher les autres.
+   Une barre d'actions apparaît en bas, commune aux deux vues.
+   ===================================================================== */
+const selection = new Set();               // identifiants des transactions cochées
+const lignesSel = { inbox: [], liste: [] }; // lignes affichées : { ids, el, cb }
+const suggestions = new Map();             // id -> suggestion calculée dans « À traiter »
+let vueSel = "inbox", modeSel = false, dernierIndex = -1;
+
+function basculerSel(entree, coche) {
+  const vue = entree.vue;
+  if (vue !== vueSel) { selection.clear(); vueSel = vue; dernierIndex = -1; }
+  const etat = coche ?? !entree.ids.every((id) => selection.has(id));
+  entree.ids.forEach((id) => (etat ? selection.add(id) : selection.delete(id)));
+  dernierIndex = lignesSel[vue].indexOf(entree);
+  majSelection();
+}
+
+// Case à cocher d'une ligne (ou d'un groupe : toutes ses opérations)
+function caseSelection(ids, ligne, vue) {
+  const cb = el("input", "sel-case");
+  cb.type = "checkbox";
+  cb.setAttribute("aria-label", "Sélectionner");
+  const entree = { ids, el: ligne, cb, vue };
+  lignesSel[vue].push(entree);
+  cb.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const i = lignesSel[vue].indexOf(entree);
+    if (e.shiftKey && dernierIndex >= 0 && vue === vueSel) {
+      // Maj + clic : toute la plage prend l'état de cette case
+      const [a, b] = [Math.min(i, dernierIndex), Math.max(i, dernierIndex)];
+      lignesSel[vue].slice(a, b + 1).forEach((x) => x.ids.forEach((id) => (cb.checked ? selection.add(id) : selection.delete(id))));
+      dernierIndex = i;
+      majSelection();
+    } else basculerSel(entree, cb.checked);
+  });
+  cb.addEventListener("mousedown", (e) => e.stopPropagation());
+  // iPhone : appui long pour entrer en mode sélection ; ensuite un toucher coche
+  let minuteur = null, x0 = 0, y0 = 0, declenche = false;
+  const annuler = () => { clearTimeout(minuteur); minuteur = null; };
+  ligne.addEventListener("pointerdown", (e) => {
+    if (!estMobile() || e.pointerType === "mouse" || modeSel) return;
+    x0 = e.clientX; y0 = e.clientY; declenche = false;
+    minuteur = setTimeout(() => {
+      declenche = true;
+      modeSel = true;
+      if (navigator.vibrate) navigator.vibrate(10);
+      basculerSel(entree, true);
+    }, 450);
+  });
+  ligne.addEventListener("pointermove", (e) => { if (minuteur && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) annuler(); });
+  ligne.addEventListener("pointerup", annuler);
+  ligne.addEventListener("pointercancel", annuler);
+  ligne.addEventListener("contextmenu", (e) => { if (estMobile()) e.preventDefault(); });
+  ligne.addEventListener("click", (e) => {
+    if (declenche) { declenche = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (modeSel && estMobile()) { e.preventDefault(); e.stopPropagation(); basculerSel(entree); }
+  }, true);
+  return cb;
+}
+
+// Transactions sélectionnables dans la vue (y compris celles pas encore affichées)
+const idsVue = (vue) => (vue === "inbox" ? toutes.filter((t) => t.statut === "a_traiter") : filtrees).map((t) => t.id);
+
+function majSelection() {
+  // On oublie ce qui n'est plus dans la vue (transaction classée, filtre changé…)
+  const possibles = new Set(idsVue(vueSel));
+  [...selection].forEach((id) => { if (!possibles.has(id)) selection.delete(id); });
+  ["inbox", "liste"].forEach((vue) => lignesSel[vue].forEach((x) => {
+    const n = vue === vueSel ? x.ids.filter((id) => selection.has(id)).length : 0;
+    x.cb.checked = n > 0 && n === x.ids.length;
+    x.cb.indeterminate = n > 0 && n < x.ids.length;
+    x.el.classList.toggle("sel", n > 0);
+  }));
+  const nb = selection.size, actif = nb > 0 || modeSel;
+  document.body.classList.toggle("sel-actif", actif);
+  document.body.classList.toggle("mode-sel", modeSel);
+  document.querySelectorAll(".btn-sel").forEach((b) => { b.textContent = modeSel ? "OK" : "Sélectionner"; });
+  const tout = nb > 0 && nb === possibles.size;
+  [$("sel-tout-inbox"), $("sel-tout-liste")].forEach((c) => {
+    const sienne = (c.id === "sel-tout-inbox" ? "inbox" : "liste") === vueSel;
+    c.checked = sienne && tout;
+    c.indeterminate = sienne && nb > 0 && !tout;
+  });
+  $("barre-sel").hidden = !actif;
+  if (!actif) return;
+  const total = toutes.reduce((s, t) => s + (selection.has(t.id) ? t.montant : 0), 0);
+  $("bs-nb").textContent = nb ? nb + " sélectionnée" + (nb > 1 ? "s" : "") : "Touche les opérations à sélectionner";
+  $("bs-total").textContent = nb ? montantTexte(total) : "";
+  $("bs-sugg").hidden = vueSel !== "inbox";
+  $("bs-inbox").hidden = vueSel !== "liste";
+  $("bs-tout").querySelector(".l-long").textContent = tout ? "Tout désélectionner" : "Tout sélectionner (" + possibles.size + ")";
+  ["bs-sugg", "bs-cat", "bs-mois", "bs-note", "bs-inbox"].forEach((id) => { $(id).disabled = !nb; });
+}
+
+function finSelection() {
+  selection.clear();
+  modeSel = false;
+  dernierIndex = -1;
+  majSelection();
+}
+
+function toutSelectionner(vue) {
+  if (vue !== vueSel) { selection.clear(); vueSel = vue; }
+  const ids = idsVue(vue);
+  const tout = ids.length && ids.every((id) => selection.has(id));
+  if (tout) selection.clear(); else ids.forEach((id) => selection.add(id));
+  majSelection();
+}
+
+// Applique une modification à toutes les transactions sélectionnées
+async function appliquerSelection(modifier, message) {
+  const lignes = toutes.filter((t) => selection.has(t.id)).map((t) => modifier(t)).filter(Boolean);
+  if (!lignes.length) return;
+  fermerPop();
+  try {
+    await ecrireLignes(lignes);
+    finSelection();
+    await recharger();
+    toast(message(lignes.length));
+  } catch (err) {
+    toast("Échec de l'enregistrement : " + (err && err.message ? err.message : err), "erreur");
+  }
+}
+const pl = (n, mot) => n + " " + mot + (n > 1 ? "s" : "");
+
+$("sel-tout-inbox").addEventListener("click", () => toutSelectionner("inbox"));
+$("sel-tout-liste").addEventListener("click", () => toutSelectionner("liste"));
+$("bs-tout").addEventListener("click", () => toutSelectionner(vueSel));
+$("bs-fin").addEventListener("click", finSelection);
+document.querySelectorAll(".btn-sel").forEach((b) => b.addEventListener("click", () => {
+  if (modeSel) { finSelection(); return; }
+  if (b.dataset.vue !== vueSel) { selection.clear(); vueSel = b.dataset.vue; }
+  modeSel = true;
+  majSelection();
+}));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && selection.size && pop.hidden && !estMobile()) finSelection();
+});
+
+// Valider chaque opération avec SA suggestion ; celles sans suggestion restent cochées
+$("bs-sugg").addEventListener("click", async () => {
+  const avec = toutes.filter((t) => selection.has(t.id) && suggestions.get(t.id) && indexSous.has(suggestions.get(t.id)));
+  const sans = selection.size - avec.length;
+  if (!avec.length) { toast("Aucune des opérations sélectionnées n'a de suggestion. Utilise « Classer dans… ».", "erreur"); return; }
+  try {
+    await ecrireLignes(avec.map((t) => ({ ...propre(t), statut: "validee", categorie: suggestions.get(t.id) })));
+    avec.forEach((t) => selection.delete(t.id));
+    if (!selection.size) modeSel = false;
+    await recharger();
+    majSelection();
+    toast(pl(avec.length, "opération") + " validée" + (avec.length > 1 ? "s" : "") + " avec leur suggestion" +
+      (sans ? ". " + pl(sans, "opération") + " sans suggestion reste" + (sans > 1 ? "nt" : "") + " sélectionnée" + (sans > 1 ? "s" : "") : ""));
+  } catch (err) {
+    toast("Échec de l'enregistrement : " + (err && err.message ? err.message : err), "erreur");
+  }
+});
+$("bs-cat").addEventListener("click", () => {
+  if (dejaOuvert($("bs-cat"))) { fermerPop(); return; }
+  choisirCategorie($("bs-cat"), { valeur: "", suggestion: "" }, (id) =>
+    appliquerSelection((t) => ({ ...propre(t), statut: "validee", categorie: id }),
+      (n) => pl(n, "opération") + " classée" + (n > 1 ? "s" : "") + " dans " + nomCategorie(id)));
+});
+$("bs-mois").addEventListener("click", () => {
+  if (dejaOuvert($("bs-mois"))) { fermerPop(); return; }
+  const choisies = toutes.filter((t) => selection.has(t.id));
+  if (!choisies.length) return;
+  const t0 = choisies[0];   // la plus récente : les mois proposés sont autour de sa date
+  choisirMois($("bs-mois"), t0.date, mb(t0), (m) =>
+    appliquerSelection((t) => ({ ...propre(t), mois: m === moisParDefaut(t.date, jourBascule) ? "" : m }),
+      (n) => pl(n, "opération") + " dans le budget de " + nomPeriode(m, "mois", true)));
+});
+$("bs-note").addEventListener("click", () => {
+  const nb = selection.size;
+  const n = prompt("Note pour les " + nb + " opérations sélectionnées.\nElle remplace leurs notes actuelles (laisse vide pour les effacer).", "");
+  if (n === null) return;
+  appliquerSelection((t) => ({ ...propre(t), note: n.trim().slice(0, 300) }),
+    (k) => (n.trim() ? "Note ajoutée à " : "Notes effacées sur ") + pl(k, "opération"));
+});
+$("bs-inbox").addEventListener("click", () =>
+  appliquerSelection((t) => (t.statut === "a_traiter" ? null : { ...propre(t), statut: "a_traiter" }),
+    (n) => pl(n, "opération") + " renvoyée" + (n > 1 ? "s" : "") + " dans « À traiter »"));
 
 async function modifierNote(id) {
   const t = toutes.find((x) => x.id === id);
@@ -3357,7 +3635,7 @@ async function afficherInfoSync() {
    ===================================================================== */
 const requeteMobile = window.matchMedia("(max-width: 760px)");
 const estMobile = () => requeteMobile.matches;
-requeteMobile.addEventListener("change", () => { fermerFeuille(); fermerPop(); afficherInbox(); });
+requeteMobile.addEventListener("change", () => { fermerFeuille(); fermerPop(); afficherInbox(); majSelection(); });
 
 // ----- Feuille qui monte du bas de l'écran -----
 let feuilleRetour = null;
@@ -3410,6 +3688,7 @@ function ligneMobile(items) {
   const total = items.reduce((s, x) => s + x.t.montant, 0);
   const x = indexSous.get(sugg);
   const r = el("div", "rm");
+  r.append(caseSelection(items.map((y) => y.t.id), r, "inbox"));
   const zone = el("button", "rm-zone");
   zone.type = "button";
   const ico = el("span", "ico" + (x ? "" : " ico-vide"));
@@ -4525,7 +4804,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-05.2";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-05.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 

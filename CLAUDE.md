@@ -39,6 +39,8 @@ des conversations précédentes.
     `t.mois` ne stocke que les choix manuels.
   - Catégories : arborescence inspirée de Bankin ; « mouvement interne » réglé par
     sous-catégorie (`s.interne`, ex. Banque › Épargne), exclu des totaux et budgets.
+  - Sélection multiple (« À traiter » et « Transactions ») : `selection`, `caseSelection`,
+    `majSelection`, barre `#barre-sel` ; iPhone : appui long ou bouton « Sélectionner ».
   - Suggestions : `suggererDetail` (catégorie précédente, puis même commerçant pondéré par
     ancienneté et montant, puis mots du libellé, puis `REGLES`).
 - Synchronisation entre appareils : chaque appareil a sa copie ; le classeur Excel dans
