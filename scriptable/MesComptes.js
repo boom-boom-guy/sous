@@ -112,7 +112,18 @@ async function chargerPage() {
     "pontScriptable.init(" + JSON.stringify(c.b64) + ", " + c.t + ", " + JSON.stringify(NOM_CLASSEUR) + ")" +
     ".then((x) => completion(x), (e) => completion('erreur : ' + e)); 0", true);
   if (r !== "ok") console.error("Démarrage de l'application : " + r);
-  console.log("Démarrage : " + r + ", classeur " + (c.b64 ? Math.round(c.b64.length * 0.75 / 1024) + " Ko" : "absent ou vide"));
+  console.log("Démarrage : " + r + ", classeur " + (c.b64 ? Math.round(c.b64.length * 0.75 / 1024) + " Ko, modifié le " + new Date(c.t).toLocaleString() : "absent ou vide"));
+  // Diagnostic : fichiers présents dans le dossier, et ce que l'application trouve dans le classeur
+  const fichiers = fm.listContents(dossier).map((n) => {
+    const ch = fm.joinPath(dossier, n);
+    return n + " (" + fm.fileSize(ch) + " Ko, " + (fm.isFileDownloaded(ch) ? "téléchargé" : "pas téléchargé") + ", " + fm.modificationDate(ch).toLocaleString() + ")";
+  });
+  console.log("Dossier " + dossier + " : " + fichiers.join(" | "));
+  const contenu = await vue.evaluateJavaScript(
+    "lireClasseur(versOctets(fichierPont.b64).buffer).then((f) => analyserClasseur(f))" +
+    ".then((x) => completion('transactions ' + x.transactions.length + ', catégories ' + x.categories.length)," +
+    " (e) => completion('lecture impossible : ' + e)); 0", true);
+  console.log("Dans le classeur : " + contenu);
   // Diagnostic dans le journal de Scriptable, 3 secondes plus tard (lancer le script depuis l'éditeur)
   await new Promise((ok) => Timer.schedule(3000, false, ok));
   const etat = await vue.evaluateJavaScript(
