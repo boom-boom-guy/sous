@@ -71,6 +71,7 @@ async function installerSiBesoin() {
 }
 
 // 2. Charge l'application et lui donne le classeur
+// (chaque code envoyé à la page finit par « 0 » : Scriptable refuse de recevoir une promesse)
 async function chargerPage() {
   await vue.loadHTML(fm.readString(cheminApp), SITE);
   // Copie trop ancienne (d'avant la prise en charge de Scriptable) : proposer la dernière version
@@ -90,7 +91,7 @@ async function chargerPage() {
   derniereDate = c.t;
   const r = await vue.evaluateJavaScript(
     "pontScriptable.init(" + JSON.stringify(c.b64) + ", " + c.t + ", " + JSON.stringify(NOM_CLASSEUR) + ")" +
-    ".then((x) => completion(x), (e) => completion('erreur : ' + e))", true);
+    ".then((x) => completion(x), (e) => completion('erreur : ' + e)); 0", true);
   if (r !== "ok") console.error("Démarrage de l'application : " + r);
 }
 
@@ -135,7 +136,7 @@ async function principal() {
   const fermeture = vue.present(true).then(() => { ouverte = false; return null; });
   const minuteur = Timer.schedule(20000, true, surveillerClasseur);
   while (ouverte) {
-    const message = await Promise.race([vue.evaluateJavaScript("pontScriptable.attendre()", true), fermeture]);
+    const message = await Promise.race([vue.evaluateJavaScript("pontScriptable.attendre(); 0", true), fermeture]);
     if (!message) break;
     if (message.type === "ecrire") {
       fm.write(cheminClasseur, Data.fromBase64String(message.b64));
