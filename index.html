@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- Installation sur l'écran d'accueil (iPhone) et dans le Dock (Mac) -->
+<!-- Installation sur l’écran d’accueil (iPhone) et dans le Dock (Mac) -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -21,7 +21,7 @@
 <title>Oseille</title>
 <style>
   /* =====================================================================
-     STYLE : neutre et dense. La couleur ne sert qu'à signaler :
+     STYLE : neutre et dense. La couleur ne sert qu’à signaler :
      bleu = action ou suggestion à vérifier, vert = argent qui entre,
      rouge = danger ou erreur.
      ===================================================================== */
@@ -124,7 +124,7 @@
   .badge.actif { background: var(--accent); color: #fff; }
   @media (prefers-color-scheme: dark) { .badge.actif { color: #0e1526; } }
 
-  /* ---------- Panneau d'import ---------- */
+  /* ---------- Panneau d’import ---------- */
   .panneau { border-top: 1px solid var(--trait); padding: 10px 0 12px; }
   .rangee { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .nom-fichier { color: var(--doux); font-size: 13px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -140,7 +140,7 @@
   .bloc { background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon); }
   .vide { color: var(--doux); padding: 28px 16px; text-align: center; margin: 0; }
 
-  /* ---------- Lignes de l'inbox ---------- */
+  /* ---------- Lignes de l’inbox ---------- */
   .r {
     display: grid; align-items: center; gap: 4px 10px;
     grid-template-columns: 52px minmax(0, 1fr) 96px minmax(170px, 250px) 30px 30px;
@@ -223,6 +223,41 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, .18); cursor: pointer;
   }
   .toast.erreur { background: var(--danger); color: #fff; }
+  .toast .toast-action { margin-left: 12px; padding: 4px 10px; min-height: 28px; border: 1px solid currentColor; border-radius: 6px;
+    background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+
+  /* Toucher : pas de zoom au double appui, pas de flash gris d’iOS (les états :active le remplacent) */
+  html { -webkit-tap-highlight-color: transparent; }
+  button, a, label, input, select, textarea, summary { touch-action: manipulation; }
+  .btn:active:not(:disabled) { background: var(--survol); }
+
+  /* Lien d’accès direct au contenu (clavier) */
+  .saut { position: absolute; left: 8px; top: -60px; z-index: 100; padding: 8px 12px; border-radius: var(--rayon);
+    background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+  .saut:focus { top: 8px; }
+
+  /* Fenêtres de dialogue de l’application (remplacent prompt et confirm) */
+  .dlg-voile { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(0, 0, 0, .35); overscroll-behavior: contain; }
+  .dlg { width: min(420px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px;
+    background: var(--surface); color: var(--encre); border: 1px solid var(--trait); border-radius: 12px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 12px 32px rgba(0, 0, 0, .2); }
+  .dlg-t { margin: 0; font-size: 15px; font-weight: 600; }
+  .dlg-m { margin: 0; color: var(--doux); line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+  .dlg-champ { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--trait); border-radius: var(--rayon);
+    background: var(--fond); color: var(--encre); font: inherit; font-size: 16px; }
+  textarea.dlg-champ { min-height: 84px; resize: vertical; }
+  .dlg-pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; }
+  .btn-danger:hover:not(:disabled) { background: var(--danger); filter: brightness(1.08); }
+  @media (max-width: 760px) {
+    .dlg-voile { align-items: flex-end; padding: 0; }
+    .dlg { width: 100%; border-radius: 16px 16px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); }
+    .dlg-pied .btn { flex: 1; height: 44px; }
+    .btn-ico { min-width: 44px; min-height: 44px; }
+  }
+  /* Raison de la suggestion, écrite en clair sous le libellé */
+  .raison { font-size: 11.5px; color: var(--doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (prefers-reduced-motion: no-preference) {
     .toast { animation: apparaitre .15s ease-out; }
     @keyframes apparaitre { from { opacity: 0; transform: translate(-50%, 6px); } }
@@ -510,17 +545,17 @@
   }
 
   /* ---------- Sélection multiple ---------- */
-  /* Ordinateur : une case apparaît sur l'icône au survol (ou dès qu'une ligne est cochée) */
+  /* Ordinateur : une case apparaît sur l’icône au survol (ou dès qu’une ligne est cochée) */
   .ico { position: relative; }
-  .sel-case { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .sel-case { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
   .ico .sel-case { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-  .r:hover .ico .sel-case, .r.sel .ico .sel-case, body.sel-actif .r .ico .sel-case { opacity: 1; width: 18px; height: 18px; inset: 7px; }
+  .r:hover .ico .sel-case, .r.sel .ico .sel-case, body.sel-actif .r .ico .sel-case { opacity: 1; width: 20px; height: 20px; inset: 6px; }
   .r:hover .ico .rond, .r.sel .ico .rond, body.sel-actif .r .ico .rond { visibility: hidden; }
   .r.sel, tr.sel { background: var(--accent-fond); }
-  .sel-th, .sel-td { width: 26px; padding-right: 0 !important; }
+  .sel-th, .sel-td { width: 28px; padding-right: 0 !important; cursor: pointer; }
   .sel-tout-l { margin-right: 14px; }
   .btn-sel { display: none; }
-  /* Barre d'actions */
+  /* Barre d’actions */
   .barre-sel { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 25; display: flex; align-items: center;
     gap: 6px; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--encre); color: var(--surface);
     box-shadow: 0 8px 24px rgba(0, 0, 0, .18); white-space: nowrap; max-width: calc(100vw - 32px); }
@@ -543,7 +578,7 @@
     .btn-sel { display: inline-flex; margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none;
       font: inherit; font-size: 16px; color: var(--accent); cursor: pointer; }
     .ico .sel-case, .sel-th, .sel-td, .droite-t .sel-tout-l { display: none; }
-    /* Mode sélection : un rond à cocher devant chaque ligne ; un toucher coche au lieu d'ouvrir */
+    /* Mode sélection : un rond à cocher devant chaque ligne ; un toucher coche au lieu d’ouvrir */
     .rm > .sel-case { display: none; }
     body.mode-sel .rm > .sel-case, body.mode-sel #o-liste td.sel-td { display: block; }
     .rm > .sel-case, #o-liste .sel-td .sel-case { appearance: none; -webkit-appearance: none; flex: none; width: 24px; height: 24px;
@@ -556,7 +591,7 @@
     .rm, #o-liste tbody tr { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     #o-liste tbody tr { position: relative; }
     body.mode-sel #o-liste tbody tr { padding-left: 40px; }
-    #o-liste td.sel-td { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); }
+    #o-liste td.sel-td { display: none; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); }
     body.mode-sel #o-liste td.sel-td { display: block; }
     tr.sel { background: var(--accent-fond) !important; }
     .barre-sel { left: 0; right: 0; bottom: 0; transform: none; max-width: none; flex-direction: column; align-items: stretch; gap: 8px;
@@ -575,7 +610,7 @@
     body.sel-actif .toast { bottom: calc(140px + env(safe-area-inset-bottom)); }
   }
 
-  /* ---------- Matrice (heatmap) de l'analyse ---------- */
+  /* ---------- Matrice (heatmap) de l’analyse ---------- */
   .hm-zone { overflow-x: auto; }
   table.hm { border-collapse: separate; border-spacing: 2px; width: auto; min-width: 100%; font-size: 12px; }
   .hm th, .hm td { border: 0; padding: 0; white-space: nowrap; background: none; }
@@ -621,7 +656,7 @@
   .sync-info b { display: block; font-weight: 600; }
   .sync-info b.attention { color: var(--accent); }
   .sync-info b.ok { color: var(--vert, #15803d); }
-  .sync-info .lien-sync { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--accent);
+  .sync-info .lien-sync { display: inline-block; min-height: 24px; padding: 3px 0; border: 0; background: none; font: inherit; color: var(--accent);
     text-decoration: underline; cursor: pointer; }
   body.sync-auto .sync-boutons { display: none; }
   .panneau .etape { font-weight: 600; margin-right: 4px; }
@@ -641,7 +676,7 @@
   .tabbar, .soldes-m, .feuille-b, .voile { display: none; }
   @media (max-width: 760px) {
     body { font-size: 15px; }
-    input, select, textarea, .f-champ { font-size: 16px !important; }   /* évite le zoom automatique de l'iPhone */
+    input, select, textarea, .f-champ { font-size: 16px !important; }   /* évite le zoom automatique de l’iPhone */
     .side { display: none; }
     main { padding: env(safe-area-inset-top) 16px calc(84px + env(safe-area-inset-bottom)); }
     .bandeau, .panneau { margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
@@ -655,7 +690,7 @@
     .lien { padding: 10px 8px; }
     .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
-    /* Barre d'onglets */
+    /* Barre d’onglets */
     .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
               padding: 6px 4px env(safe-area-inset-bottom); background: color-mix(in srgb, var(--surface) 92%, transparent);
               -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--trait); }
@@ -756,7 +791,7 @@
     .f-lien span { flex: 1; }
     .f-lien svg { width: 20px; height: 20px; color: var(--doux); }
 
-    /* Fenêtres de choix restantes (mois, icônes) : au-dessus de la barre d'onglets */
+    /* Fenêtres de choix restantes (mois, icônes) : au-dessus de la barre d’onglets */
     .pop.feuille { z-index: 60; padding-bottom: env(safe-area-inset-bottom); max-height: 70dvh; }
 
     /* Opérations : une carte par ligne */
@@ -873,11 +908,12 @@
   <div class="soldes num" id="soldes"></div>
 </aside>
 
-<main>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<main id="contenu" tabindex="-1">
   <div class="soldes-m num" id="soldes-m"></div>
   <div class="bandeau bandeau-maj" id="bandeau-maj" hidden>
     <strong>Nouvelle version disponible</strong>
-    <span>Elle ne sera utilisée qu'après ton accord.</span>
+    <span>Elle ne sera utilisée qu’après ton accord.</span>
     <button class="lien" id="appliquer-maj">Mettre à jour</button>
   </div>
   <div class="bandeau" id="bandeau-demo" hidden>
@@ -887,7 +923,7 @@
     <button class="lien" id="demo-quitter">Quitter la démo</button>
   </div>
 
-  <!-- Panneau d'import (s'ouvre avec le bouton « Importer un CSV ») -->
+  <!-- Panneau d’import (s’ouvre avec le bouton « Importer un CSV ») -->
   <div class="panneau" id="panneau-import" hidden>
     <div class="rangee">
       <select id="imp-compte" aria-label="Compte concerné"></select>
@@ -949,7 +985,7 @@
         <option value="6">6 dernières</option>
         <option value="12" selected>12 dernières</option>
         <option value="24">24 dernières</option>
-        <option value="0">Tout l'historique</option>
+        <option value="0">Tout l’historique</option>
       </select>
       <span class="aide">Hors mouvements internes. Clique sur une barre pour choisir la période.</span>
     </div>
@@ -1008,7 +1044,7 @@
   <section id="o-liste" role="tabpanel" aria-label="Transactions" hidden>
     <header class="tete"><h1>Transactions</h1><button type="button" class="btn-sel" data-vue="liste">Sélectionner</button></header>
     <div class="filtres">
-      <input type="search" id="f-texte" placeholder="Rechercher un libellé" aria-label="Rechercher un libellé">
+      <input type="search" id="f-texte" placeholder="Rechercher un libellé…" aria-label="Rechercher un libellé" autocomplete="off" spellcheck="false">
       <button class="btn btn-filtres" id="btn-filtres" type="button" aria-expanded="false">Filtres</button>
       <select id="f-compte" aria-label="Compte"></select>
       <select id="f-cat" aria-label="Catégorie"></select>
@@ -1041,7 +1077,7 @@
     <div class="bloc">
       <div id="cats"></div>
       <div class="pied">
-        <input type="text" id="nouvelle-cat" placeholder="Nouvelle catégorie" maxlength="60" aria-label="Nouvelle catégorie">
+        <input type="text" id="nouvelle-cat" placeholder="Nouvelle catégorie…" maxlength="60" autocomplete="off" aria-label="Nouvelle catégorie">
         <button class="btn" id="ajouter-cat">Ajouter</button>
       </div>
     </div>
@@ -1054,17 +1090,17 @@
       <div class="reglage">
         <h2>Partager entre appareils</h2>
         <p>Chaque appareil garde sa copie. Le classeur rangé dans ton dossier iCloud Drive « Comptes » sert de version de référence.</p>
-        <p><b>Récupérer</b> : ouvre le classeur le plus récent du dossier. L'application prend ses nouveautés et garde ce que tu as
-          fait sur cet appareil sans l'avoir encore publié (pour chaque transaction, la modification la plus récente l'emporte).</p>
+        <p><b>Récupérer</b> : ouvre le classeur le plus récent du dossier. L’application prend ses nouveautés et garde ce que tu as
+          fait sur cet appareil sans l’avoir encore publié (pour chaque transaction, la modification la plus récente l’emporte).</p>
         <p><b>Publier</b> : enregistre la version de cet appareil comme nouvelle référence. Range le classeur dans le dossier
           « Comptes » (sur iPhone : Partager, puis « Enregistrer dans Fichiers »).</p>
         <p>Routine conseillée : Récupérer avant de travailler, Publier après.</p>
       </div>
       <div class="reglage" id="bloc-auto" hidden>
         <h2>Synchronisation automatique</h2>
-        <p>Dans Chrome ou Edge, l'application peut lire et écrire elle-même ton classeur dans iCloud Drive : plus besoin de
-          Récupérer ni de Publier. Elle récupère à l'ouverture et toutes les 2 minutes, et publie quelques secondes après
-          chaque modification (en fusionnant d'abord, donc sans rien écraser).</p>
+        <p>Dans Chrome ou Edge, l’application peut lire et écrire elle-même ton classeur dans iCloud Drive : plus besoin de
+          Récupérer ni de Publier. Elle récupère à l’ouverture et toutes les 2 minutes, et publie quelques secondes après
+          chaque modification (en fusionnant d’abord, donc sans rien écraser).</p>
         <p>Choisis le classeur que tu utilises déjà (sur iPhone, enregistre-le sous le nom « comptes.xlsx »), ou crée-le.
           Conseil sur Mac : clic droit sur le dossier dans le Finder, « Toujours conserver le téléchargement ».</p>
         <p id="auto-etat" class="aide"></p>
@@ -1077,7 +1113,7 @@
       <div class="reglage">
         <h2>Classeur Excel</h2>
         <p>Transactions, synthèse mensuelle et catégories. « Restaurer » remplace toutes les données de cet appareil
-          par le contenu d'un classeur (à n'utiliser qu'en cas de problème : en temps normal, utilise Récupérer). Il est en clair : range-le dans un dossier protégé.</p>
+          par le contenu d’un classeur (à n’utiliser qu’en cas de problème : en temps normal, utilise Récupérer). Il est en clair : range-le dans un dossier protégé.</p>
         <div class="rangee">
           <button class="btn" id="sauver">Télécharger une copie</button>
           <label class="btn" for="restaurer">Restaurer depuis un classeur…</label>
@@ -1087,7 +1123,7 @@
       <div class="reglage">
         <h2>Mois budgétaire</h2>
         <p>À partir de ce jour du mois, une transaction compte dans le budget du mois suivant (un salaire versé le 28 finance
-          le mois suivant). 1 = mois calendaires. Tu peux toujours changer le mois d'une transaction à la main.</p>
+          le mois suivant). 1 = mois calendaires. Tu peux toujours changer le mois d’une transaction à la main.</p>
         <div class="rangee">
           <label class="case">Jour de bascule <input type="number" id="jour-bascule" min="1" max="28" style="width: 72px"></label>
           <button class="btn" id="appliquer-bascule">Appliquer</button>
@@ -1103,12 +1139,12 @@
       </div>
       <div class="reglage" id="reglage-demo">
         <h2>Démonstration</h2>
-        <p>Ouvre l'application avec des données fictives, dans un espace séparé : tes vraies données ne sont ni lues ni modifiées.</p>
+        <p>Ouvre l’application avec des données fictives, dans un espace séparé : tes vraies données ne sont ni lues ni modifiées.</p>
         <button class="btn" id="demo-ouvrir">Voir la démonstration</button>
       </div>
       <div class="reglage">
-        <h2>Version de l'application</h2>
-        <p>L'application installée garde sa version et ne change jamais toute seule : une nouvelle version n'est utilisée
+        <h2>Version de l’application</h2>
+        <p>L’application installée garde sa version et ne change jamais toute seule : une nouvelle version n’est utilisée
           que lorsque tu cliques sur « Mettre à jour ». Version actuelle : <b id="version-app"></b>.</p>
         <div class="rangee">
           <button class="btn" id="chercher-maj">Rechercher une mise à jour</button>
@@ -1129,7 +1165,7 @@
 <datalist id="palette"><option value="#4f7cf1"></option><option value="#ffa41b"></option><option value="#19c3c0"></option><option value="#f2416b"></option><option value="#22b867"></option><option value="#86cdf5"></option><option value="#6c73b8"></option><option value="#c39ad6"></option><option value="#ff8bbf"></option><option value="#f4b07c"></option><option value="#9aa2ab"></option></datalist>
 <input type="file" id="recuperer-fichier" class="cache-visuel" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
 
-<!-- ===== iPhone : barre d'onglets en bas, voile et feuille ===== -->
+<!-- ===== iPhone : barre d’onglets en bas, voile et feuille ===== -->
 <nav class="tabbar" aria-label="Sections">
   <button type="button" data-o="inbox" data-ico="inbox"><span>À traiter</span><span class="tb-badge num" id="tb-badge" hidden></span></button>
   <button type="button" data-o="budgets" data-ico="target"><span>Budgets</span></button>
@@ -2122,14 +2158,95 @@ function el(balise, classe, texte) {
 
 // Petite notification en bas de l'écran
 let minuteurToast = null;
-function toast(texte, type) {
+// action (facultative) : { texte: "Annuler", faire: () => … } affiche un bouton dans le message
+function toast(texte, type, action) {
   const t = $("toast");
-  t.textContent = texte;
+  t.replaceChildren(document.createTextNode(texte));
+  if (action) {
+    const b = el("button", "toast-action", action.texte);
+    b.type = "button";
+    b.addEventListener("click", (e) => { e.stopPropagation(); t.hidden = true; action.faire(); });
+    t.append(b);
+  }
   t.className = "toast " + (type || "");
+  t.setAttribute("role", type === "erreur" ? "alert" : "status");   // une erreur est annoncée tout de suite
   t.hidden = false;
   clearTimeout(minuteurToast);
-  minuteurToast = setTimeout(() => { t.hidden = true; }, type === "erreur" ? 9000 : 3500);
+  minuteurToast = setTimeout(() => { t.hidden = true; }, type === "erreur" ? 9000 : action ? 7000 : 3500);
 }
+
+/* ----- Fenêtres de dialogue de l'application -----
+   Remplacent prompt() et confirm() du navigateur, qui ne s'affichent pas dans toutes les vues web
+   (dans Scriptable sur iPhone, elles peuvent être ignorées sans rien montrer).
+   Entrée valide, Échap annule ; le focus reste dans la fenêtre puis revient où il était. */
+function boiteDialogue({ titre, message = "", valeur = null, ok = "OK", danger = false, multiligne = false }) {
+  return new Promise((resoudre) => {
+    fermerPop();
+    const avecChamp = valeur !== null;
+    const voile = el("div", "dlg-voile");
+    const boite = el("div", "dlg");
+    boite.setAttribute("role", danger ? "alertdialog" : "dialog");
+    boite.setAttribute("aria-modal", "true");
+    const h = el("h2", "dlg-t", titre);
+    h.id = "dlg-titre";
+    boite.setAttribute("aria-labelledby", "dlg-titre");
+    boite.append(h);
+    if (message) {
+      const m = el("p", "dlg-m", message);
+      m.id = "dlg-message";
+      boite.setAttribute("aria-describedby", "dlg-message");
+      boite.append(m);
+    }
+    let champ = null;
+    if (avecChamp) {
+      champ = el(multiligne ? "textarea" : "input", "dlg-champ");
+      if (!multiligne) champ.type = "text";
+      champ.value = valeur;
+      champ.maxLength = 300;
+      champ.autocomplete = "off";
+      champ.setAttribute("aria-label", titre);
+      boite.append(champ);
+    }
+    const pied = el("div", "dlg-pied");
+    const annuler = el("button", "btn", "Annuler");
+    annuler.type = "button";
+    const valider = el("button", "btn " + (danger ? "btn-danger" : "btn-p"), ok);
+    valider.type = "button";
+    pied.append(annuler, valider);
+    boite.append(pied);
+    voile.append(boite);
+    document.body.append(voile);
+    const avant = document.activeElement;
+    const fin = (r) => {
+      voile.remove();
+      document.removeEventListener("keydown", clavier, true);
+      if (avant && avant.isConnected && avant.focus) avant.focus();
+      resoudre(r);
+    };
+    const refuser = () => fin(avecChamp ? null : false);
+    const clavier = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); refuser(); }
+      else if (e.key === "Enter" && document.activeElement !== annuler && (!multiligne || e.metaKey || e.ctrlKey)) {
+        e.preventDefault(); valider.click();
+      } else if (e.key === "Tab") {
+        const elts = [...boite.querySelectorAll("input, textarea, button")];
+        const i = elts.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); elts[elts.length - 1].focus(); }
+        else if (!e.shiftKey && i === elts.length - 1) { e.preventDefault(); elts[0].focus(); }
+      }
+    };
+    document.addEventListener("keydown", clavier, true);
+    annuler.addEventListener("click", refuser);
+    valider.addEventListener("click", () => fin(avecChamp ? champ.value : true));
+    voile.addEventListener("mousedown", (e) => { if (e.target === voile) refuser(); });
+    requestAnimationFrame(() => {
+      (champ || (danger ? annuler : valider)).focus();
+      if (champ && !estMobile()) champ.select();
+    });
+  });
+}
+const demanderTexte = (titre, valeur, options = {}) => boiteDialogue({ titre, valeur: valeur || "", ok: "Enregistrer", ...options });
+const confirmer = (titre, message, options = {}) => boiteDialogue({ titre, message, ok: "Confirmer", ...options });
 $("toast").addEventListener("click", () => { $("toast").hidden = true; });
 
 function messageImport(texte, type) {
@@ -2182,8 +2299,19 @@ async function recharger() {
 /* =====================================================================
    8. ONGLETS
    ===================================================================== */
-function ouvrirOnglet(nom) {
+const NOMS_ONGLETS = { inbox: "À traiter", budgets: "Budgets", analyse: "Analyse", liste: "Transactions", cats: "Catégories", donnees: "Données" };
+// L'onglet ouvert est noté dans l'adresse (?onglet=…) : rechargement et bouton Retour le retrouvent
+function ouvrirOnglet(nom, depuisHistorique) {
+  if (!NOMS_ONGLETS[nom]) nom = "inbox";
   if (typeof finSelection === "function" && (selection.size || modeSel)) finSelection();
+  document.title = "Oseille · " + NOMS_ONGLETS[nom];
+  if (!depuisHistorique && typeof hoteScriptable !== "undefined" && !hoteScriptable) {
+    const u = new URL(location.href);
+    if (u.searchParams.get("onglet") !== nom) {
+      u.searchParams.set("onglet", nom);
+      try { history.pushState({ onglet: nom }, "", u); } catch { /* adresse non modifiable : sans conséquence */ }
+    }
+  }
   document.querySelectorAll(".onglets button").forEach((b) => {
     const actif = b.dataset.o === nom;
     b.setAttribute("aria-selected", String(actif));
@@ -2624,7 +2752,9 @@ function ligneInbox({ t, sugg }, dansGroupe) {
   const a = actions(sugg, [t], "Valider", t.note);
   const r = el("div", "r");
   a.ico.append(caseSelection([t.id], r, "inbox"));
-  r.append(a.ico, blocNom(t, dansGroupe ? el("span", "meta doux num", dateCourte(t.date)) : null), a.pill, a.bMois,
+  const nom = blocNom(t, dansGroupe ? el("span", "meta doux num", dateCourte(t.date)) : null);
+  if (!dansGroupe && raisons.get(t.id) && sugg) nom.append(el("div", "raison", raisons.get(t.id).charAt(0).toUpperCase() + raisons.get(t.id).slice(1)));
+  r.append(a.ico, nom, a.pill, a.bMois,
     el("div", "m num" + (t.montant > 0 ? " pos" : ""), montantTexte(t.montant)), a.bNote, a.ok, a.zone);
   return r;
 }
@@ -2739,7 +2869,7 @@ async function valider(ids, sousId, note, ancre, moisChoisi) {
       if (apres.length) apres[Math.min(position, apres.length - 1)].focus();
     }
   } catch (err) {
-    toast("Échec de l'enregistrement : " + (err && err.message ? err.message : err), "erreur");
+    toast("Échec de l’enregistrement : " + (err && err.message ? err.message : err), "erreur");
   }
 }
 
@@ -2903,7 +3033,7 @@ function ligneBudget(c, A, P, jour, rythme, noms, aDessiner) {
   if (rythme !== null) {
     const repere = el("span", "rythme");
     repere.style.left = (rythme * 100).toFixed(1) + "%";
-    repere.title = "Où tu devrais en être aujourd'hui pour tenir le budget";
+    repere.title = "Où tu devrais en être aujourd’hui pour tenir le budget";
     barre.append(repere);
   }
   barre.title = Math.round(part * 100) + " % du budget";
@@ -2983,7 +3113,7 @@ function afficherBudgets() {
   }
   $("bu-kpis").replaceChildren(...cartes);
   $("bu-note").textContent = A.aTraiter
-    ? euros0(A.aTraiter) + " de dépenses de ce mois sont encore à traiter : elles ne comptent dans aucun budget tant qu'elles ne sont pas classées."
+    ? euros0(A.aTraiter) + " de dépenses de ce mois sont encore à traiter : elles ne comptent dans aucun budget tant qu’elles ne sont pas classées."
     : "";
 
   // Graphique du total
@@ -3142,7 +3272,9 @@ function ajouterLignes() {
       tdAction.append(b);
     }
     const tdSel = el("td", "sel-td");
-    tdSel.append(caseSelection([l.id], tr, "liste"));
+    const cbSel = caseSelection([l.id], tr, "liste");
+    tdSel.append(cbSel);
+    tdSel.addEventListener("click", (e) => { if (e.target === tdSel) cbSel.click(); });
     tr.append(tdSel, el("td", "num doux d-col", dateMoyenne(l.date)), tdLib, tdCat, tdMois,
       el("td", "droite m num" + (l.montant > 0 ? " pos" : ""), montantTexte(l.montant)),
       el("td", "droite s num col-s", l.solde === null ? "" : montantTexte(l.solde)), tdAction);
@@ -3281,17 +3413,29 @@ function toutSelectionner(vue) {
 }
 
 // Applique une modification à toutes les transactions sélectionnées
+// Remet des transactions dans l'état où elles étaient (bouton « Annuler » du message)
+function proposerAnnulation(anciennes, message) {
+  toast(message, "", { texte: "Annuler", faire: async () => {
+    await ecrireLignes(anciennes);   // nouvelle date de modification : l'annulation se synchronise aussi
+    await recharger();
+    toast("Annulé : " + pl(anciennes.length, "opération") + " remise" + (anciennes.length > 1 ? "s" : "") + " comme avant");
+  } });
+}
+
 async function appliquerSelection(modifier, message) {
-  const lignes = toutes.filter((t) => selection.has(t.id)).map((t) => modifier(t)).filter(Boolean);
+  const choisies = toutes.filter((t) => selection.has(t.id));
+  const lignes = choisies.map((t) => modifier(t)).filter(Boolean);
   if (!lignes.length) return;
+  const modifiees = new Set(lignes.map((l) => l.id));
+  const anciennes = choisies.filter((t) => modifiees.has(t.id)).map(propre);
   fermerPop();
   try {
     await ecrireLignes(lignes);
     finSelection();
     await recharger();
-    toast(message(lignes.length));
+    proposerAnnulation(anciennes, message(lignes.length));
   } catch (err) {
-    toast("Échec de l'enregistrement : " + (err && err.message ? err.message : err), "erreur");
+    toast("Échec de l’enregistrement : " + (err && err.message ? err.message : err), "erreur");
   }
 }
 const pl = (n, mot) => n + " " + mot + (n > 1 ? "s" : "");
@@ -3314,17 +3458,18 @@ document.addEventListener("keydown", (e) => {
 $("bs-sugg").addEventListener("click", async () => {
   const avec = toutes.filter((t) => selection.has(t.id) && suggestions.get(t.id) && indexSous.has(suggestions.get(t.id)));
   const sans = selection.size - avec.length;
-  if (!avec.length) { toast("Aucune des opérations sélectionnées n'a de suggestion. Utilise « Classer dans… ».", "erreur"); return; }
+  if (!avec.length) { toast("Aucune des opérations sélectionnées n’a de suggestion. Utilise « Classer dans… ».", "erreur"); return; }
   try {
+    const anciennes = avec.map(propre);
     await ecrireLignes(avec.map((t) => ({ ...propre(t), statut: "validee", categorie: suggestions.get(t.id) })));
     avec.forEach((t) => selection.delete(t.id));
     if (!selection.size) modeSel = false;
     await recharger();
     majSelection();
-    toast(pl(avec.length, "opération") + " validée" + (avec.length > 1 ? "s" : "") + " avec leur suggestion" +
+    proposerAnnulation(anciennes, pl(avec.length, "opération") + " validée" + (avec.length > 1 ? "s" : "") + " avec leur suggestion" +
       (sans ? ". " + pl(sans, "opération") + " sans suggestion reste" + (sans > 1 ? "nt" : "") + " sélectionnée" + (sans > 1 ? "s" : "") : ""));
   } catch (err) {
-    toast("Échec de l'enregistrement : " + (err && err.message ? err.message : err), "erreur");
+    toast("Échec de l’enregistrement : " + (err && err.message ? err.message : err), "erreur");
   }
 });
 $("bs-cat").addEventListener("click", () => {
@@ -3342,9 +3487,10 @@ $("bs-mois").addEventListener("click", () => {
     appliquerSelection((t) => ({ ...propre(t), mois: m === moisParDefaut(t.date, jourBascule) ? "" : m }),
       (n) => pl(n, "opération") + " dans le budget de " + nomPeriode(m, "mois", true)));
 });
-$("bs-note").addEventListener("click", () => {
+$("bs-note").addEventListener("click", async () => {
   const nb = selection.size;
-  const n = prompt("Note pour les " + nb + " opérations sélectionnées.\nElle remplace leurs notes actuelles (laisse vide pour les effacer).", "");
+  const n = await demanderTexte("Note pour " + pl(nb, "opération"), "",
+    { message: "Elle remplace leurs notes actuelles. Laisse vide pour les effacer.", multiligne: true });
   if (n === null) return;
   appliquerSelection((t) => ({ ...propre(t), note: n.trim().slice(0, 300) }),
     (k) => (n.trim() ? "Note ajoutée à " : "Notes effacées sur ") + pl(k, "opération"));
@@ -3356,7 +3502,7 @@ $("bs-inbox").addEventListener("click", () =>
 async function modifierNote(id) {
   const t = toutes.find((x) => x.id === id);
   if (!t) return;
-  const n = prompt("Note pour « " + t.libelle + " » :", t.note || "");
+  const n = await demanderTexte("Note", t.note || "", { message: t.libelle, multiligne: true });
   if (n === null) return;
   await ecrireLignes([{ ...propre(t), note: n.trim().slice(0, 300) }]);
   await recharger();
@@ -3416,15 +3562,15 @@ function afficherCategories() {
     couleur.setAttribute("aria-label", "Couleur de " + c.nom);
     couleur.addEventListener("change", () => { c.couleur = couleur.value; enregistrerCategories("Couleur enregistrée"); });
     tete.append(
-      boutonIcone(c.couleur, c.icone, "Changer l'icône de " + c.nom, (nom) => { c.icone = nom; enregistrerCategories("Icône enregistrée"); }),
+      boutonIcone(c.couleur, c.icone, "Changer l’icône de " + c.nom, (nom) => { c.icone = nom; enregistrerCategories("Icône enregistrée"); }),
       couleur, el("span", "n", c.nom), el("span", "compte-u num", String(total)),
-      lienAction("Renommer", () => {
-        const n = nomValide(prompt("Nouveau nom de la catégorie :", c.nom));
+      lienAction("Renommer", async () => {
+        const n = nomValide(await demanderTexte("Renommer la catégorie", c.nom));
         if (n) { c.nom = n; enregistrerCategories("Catégorie renommée"); }
       }),
-      lienAction("Supprimer", () => {
-        if (total) { toast("« " + c.nom + " » est utilisée par " + total + " transaction(s). Reclasse-les d'abord.", "erreur"); return; }
-        if (!confirm("Supprimer la catégorie « " + c.nom + " » et ses sous-catégories ?")) return;
+      lienAction("Supprimer", async () => {
+        if (total) { toast("« " + c.nom + " » est utilisée par " + total + " transaction(s). Reclasse-les d’abord.", "erreur"); return; }
+        if (!(await confirmer("Supprimer « " + c.nom + " » ?", "Ses sous-catégories seront supprimées aussi.", { ok: "Supprimer", danger: true }))) return;
         categories = categories.filter((x) => x !== c);
         enregistrerCategories("Catégorie supprimée");
       }, true));
@@ -3441,19 +3587,19 @@ function afficherCategories() {
         enregistrerCategories(s.interne ? "« " + s.nom + " » exclue des totaux (mouvement interne)" : "« " + s.nom + " » incluse dans les totaux");
       });
       const lab = el("label", "case aide");
-      lab.title = "Mouvement interne : argent qui passe d'un de tes comptes à l'autre, exclu des dépenses, entrées et budgets";
+      lab.title = "Mouvement interne : argent qui passe d’un de tes comptes à l’autre, exclu des dépenses, entrées et budgets";
       lab.append(caseInterne, document.createTextNode("Interne"));
       l.append(
-        boutonIcone(c.couleur, s.icone || c.icone, "Changer l'icône de " + s.nom,
+        boutonIcone(c.couleur, s.icone || c.icone, "Changer l’icône de " + s.nom,
           (nom) => { s.icone = nom; enregistrerCategories(nom ? "Icône enregistrée" : "Icône de la catégorie utilisée"); },
-          "Utiliser l'icône de la catégorie"),
+          "Utiliser l’icône de la catégorie"),
         el("span", "n", s.nom), el("span", "compte-u num", String(n)), lab,
-        lienAction("Renommer", () => {
-          const nv = nomValide(prompt("Nouveau nom de la sous-catégorie :", s.nom));
+        lienAction("Renommer", async () => {
+          const nv = nomValide(await demanderTexte("Renommer la sous-catégorie", s.nom));
           if (nv) { s.nom = nv; enregistrerCategories("Sous-catégorie renommée"); }
         }),
         lienAction("Supprimer", () => {
-          if (nbUtilisations(s.id)) { toast("« " + s.nom + " » est utilisée par des transactions. Reclasse-les d'abord.", "erreur"); return; }
+          if (nbUtilisations(s.id)) { toast("« " + s.nom + " » est utilisée par des transactions. Reclasse-les d’abord.", "erreur"); return; }
           if (c.sous.length === 1) { toast("Une catégorie garde au moins une sous-catégorie. Supprime plutôt la catégorie.", "erreur"); return; }
           c.sous = c.sous.filter((x) => x !== s);
           enregistrerCategories("Sous-catégorie supprimée");
@@ -3560,7 +3706,7 @@ $("imp-confirmer").addEventListener("click", async () => {
     ouvrirOnglet("inbox");
     toast(n + " transaction(s) ajoutée(s)");
   } catch (err) {
-    messageImport("Échec de l'enregistrement : " + (err && err.message ? err.message : err), "erreur");
+    messageImport("Échec de l’enregistrement : " + (err && err.message ? err.message : err), "erreur");
   }
 });
 
@@ -3573,8 +3719,8 @@ $("appliquer-debut").addEventListener("click", async () => {
   const versArchive = toutes.filter((t) => t.statut === "a_traiter" && t.date < d);
   const versInbox = toutes.filter((t) => t.statut === "archive" && t.date >= d);
   if ((versArchive.length || versInbox.length) &&
-      !confirm(versInbox.length + " transaction(s) passeront dans « À traiter » et " + versArchive.length +
-               " seront archivées sans catégorie. Continuer ?")) return;
+      !(await confirmer("Changer la date de début ?", versInbox.length + " transaction(s) passeront dans « À traiter » et " +
+        versArchive.length + " seront archivées sans catégorie.", { ok: "Continuer" }))) return;
   debutInbox = d;
   await ecrireReglage("debutInbox", d);
   await ecrireLignes([
@@ -3627,7 +3773,7 @@ const ecrireLocal = (cle, valeur) => requete(T_REGL, "readwrite", (s) => { s.put
 function ilYA(ms) {
   if (!ms) return "jamais";
   const minutes = Math.round((Date.now() - ms) / 60000);
-  if (minutes < 1) return "à l'instant";
+  if (minutes < 1) return "à l’instant";
   if (minutes < 60) return "il y a " + minutes + " min";
   if (minutes < 1440) return "il y a " + Math.round(minutes / 60) + " h";
   return "le " + dateTexte(new Date(ms).toISOString().slice(0, 10));
@@ -3891,7 +4037,7 @@ function ficheTransaction(items) {
   pied.append(ok);
   majResume();
   majPied();
-  ouvrirFeuille(groupe ? "Valider " + liste.length + " opérations" : "Valider l'opération", corps, pied);
+  ouvrirFeuille(groupe ? "Valider " + liste.length + " opérations" : "Valider l’opération", corps, pied);
 }
 
 // ----- Menu « Plus » : soldes, partage, import, réglages -----
@@ -3999,7 +4145,7 @@ $("recuperer-fichier").addEventListener("change", async (e) => {
     toast((recu.length ? "Récupéré : " + recu.join(" et ") : "Déjà à jour : rien de nouveau dans ce classeur") +
       (aPublier ? ". Tes " + aPublier + " changement" + (aPublier > 1 ? "s" : "") + " non publiés sont conservés." : "."));
   } catch (err) {
-    toast("Récupération impossible : " + (err && err.message ? err.message : err) + "\nTes données n'ont pas été modifiées.", "erreur");
+    toast("Récupération impossible : " + (err && err.message ? err.message : err) + "\nTes données n’ont pas été modifiées.", "erreur");
   }
 });
 
@@ -4075,7 +4221,7 @@ function afficherInfoAuto(info, reste) {
   const b = el("b", etatAuto === "ok" && !reste ? "ok" : "attention", titre);
   const parts = [b];
   if (etatAuto === "permission") {
-    const l = el("button", "lien-sync", "Autoriser l'accès au classeur");
+    const l = el("button", "lien-sync", "Autoriser l’accès au classeur");
     l.type = "button";
     l.addEventListener("click", reprendreAuto);
     parts.push(l);
@@ -4102,7 +4248,7 @@ function majBlocAuto() {
 }
 
 async function activerAuto(h) {
-  if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") { toast("Accès refusé : la synchronisation automatique n'est pas activée.", "erreur"); return; }
+  if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") { toast("Accès refusé : la synchronisation automatique n’est pas activée.", "erreur"); return; }
   poignee = h;
   await ecrireLocal("syncFichier", h);
   await ecrireLocal("syncDernierLu", null);   // lire le classeur en entier la première fois
@@ -4115,7 +4261,7 @@ async function reprendreAuto() {
 }
 $("auto-choisir").addEventListener("click", async () => {
   try { const [h] = await window.showOpenFilePicker({ types: TYPES_XLSX, multiple: false }); await activerAuto(h); }
-  catch (e) { if (e.name !== "AbortError") toast("Impossible d'ouvrir ce classeur : " + e.message, "erreur"); }
+  catch (e) { if (e.name !== "AbortError") toast("Impossible d’ouvrir ce classeur : " + e.message, "erreur"); }
 });
 $("auto-creer").addEventListener("click", async () => {
   try { await activerAuto(await window.showSaveFilePicker({ suggestedName: "comptes.xlsx", types: TYPES_XLSX })); }
@@ -4229,7 +4375,7 @@ $("restaurer").addEventListener("change", async (e) => {
     if (/\.json$/i.test(fichier.name)) {
       // Ancienne sauvegarde (première version de l'application) : ajoutée aux données existantes
       const donnees = JSON.parse(await fichier.text());
-      if (!donnees || !Array.isArray(donnees.transactions)) throw new Error("ce n'est pas une sauvegarde valide.");
+      if (!donnees || !Array.isArray(donnees.transactions)) throw new Error("ce n’est pas une sauvegarde valide.");
       const valides = donnees.transactions.filter((l) => l && typeof l.id === "string" && COMPTES.includes(l.compte) &&
         /^\d{4}-\d{2}-\d{2}$/.test(l.date) && Number.isInteger(l.montant) && typeof l.libelle === "string");
       if (valides.length !== donnees.transactions.length) throw new Error("ligne(s) invalide(s) : restauration annulée.");
@@ -4238,12 +4384,12 @@ $("restaurer").addEventListener("change", async (e) => {
         .map((l) => ({ ...l, statut: statutInitial(l.date, debutInbox), categorie: null }));
       await ecrireLignes(nouvelles);
       await recharger();
-      toast(nouvelles.length + " transactions ajoutées depuis l'ancienne sauvegarde");
+      toast(nouvelles.length + " transactions ajoutées depuis l’ancienne sauvegarde");
       return;
     }
     const r = analyserClasseur(await lireClasseur(await fichier.arrayBuffer()));
-    if (!confirm("Remplacer toutes les données de ce navigateur par le contenu du classeur ?\n" +
-                 r.transactions.length + " transactions, " + r.categories.length + " catégories.")) return;
+    if (!(await confirmer("Remplacer toutes les données ?", "Les données de cet appareil seront remplacées par le contenu du classeur : " +
+        r.transactions.length + " transactions, " + r.categories.length + " catégories.", { ok: "Remplacer", danger: true }))) return;
     await remplacerTout(r.transactions);   // les dates de modification du classeur sont conservées
     categories = completerCategories(r.categories);
     if (r.budgets) { budgets = r.budgets; await ecrireReglage("budgets", budgets); }
@@ -4254,12 +4400,13 @@ $("restaurer").addEventListener("change", async (e) => {
     await recharger();
     toast(r.transactions.length + " transactions restaurées depuis le classeur");
   } catch (err) {
-    toast("Restauration impossible : " + (err && err.message ? err.message : err) + "\nTes données actuelles n'ont pas été modifiées.", "erreur");
+    toast("Restauration impossible : " + (err && err.message ? err.message : err) + "\nTes données actuelles n’ont pas été modifiées.", "erreur");
   }
 });
 
 $("tout-effacer").addEventListener("click", async () => {
-  if (!confirm("Effacer TOUTES les transactions de ce navigateur ?\nTélécharge d'abord le classeur Excel si tu veux pouvoir les récupérer.")) return;
+  if (!(await confirmer("Effacer toutes les transactions ?", "Télécharge d’abord le classeur Excel si tu veux pouvoir les récupérer. Les catégories sont conservées.",
+    { ok: "Tout effacer", danger: true }))) return;
   await viderTable();
   await recharger();
   toast("Transactions effacées. Les catégories sont conservées.");
@@ -4340,7 +4487,7 @@ const debutDemo = () => premierJourMoisPrecedent().slice(0, 8) + "20";
 $("demo-ouvrir").addEventListener("click", () => { location.hash = "demo"; location.reload(); });
 $("demo-quitter").addEventListener("click", () => { history.replaceState(null, "", location.pathname + location.search); location.reload(); });
 $("demo-reinit").addEventListener("click", async () => {
-  if (!confirm("Recréer les données fictives de la démonstration ?")) return;
+  if (!(await confirmer("Recréer la démonstration ?", "Les données fictives repartent de zéro.", { ok: "Recréer" }))) return;
   categories = structuredClone(CATEGORIES_DEFAUT);
   await ecrireReglage("categories", categories, Date.now());
   reindexer();
@@ -5035,13 +5182,13 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-06.2";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-06.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
 function signalerMiseAJour(attente) {
   $("bandeau-maj").hidden = !attente;
-  $("etat-maj").textContent = attente ? "Une nouvelle version attend ton accord (bandeau en haut de l'écran)." : "";
+  $("etat-maj").textContent = attente ? "Une nouvelle version attend ton accord (bandeau en haut de l’écran)." : "";
 }
 function surveiller(reg) {
   if (reg.waiting && navigator.serviceWorker.controller) signalerMiseAJour(true);
@@ -5067,7 +5214,7 @@ $("appliquer-maj").addEventListener("click", () => {
 });
 $("chercher-maj").addEventListener("click", async () => {
   if (hoteScriptable) {
-    $("etat-maj").textContent = "Scriptable vérifie s'il existe une nouvelle version…";
+    $("etat-maj").textContent = "Scriptable vérifie s’il existe une nouvelle version…";
     envoyerAuScript({ type: "maj", version: VERSION_APP });
     return;
   }
@@ -5081,6 +5228,8 @@ $("chercher-maj").addEventListener("click", async () => {
     $("etat-maj").textContent = "Impossible de vérifier : es-tu connecté à Internet ?";
   }
 });
+
+window.addEventListener("popstate", () => ouvrirOnglet(new URL(location.href).searchParams.get("onglet") || "inbox", true));
 
 // Icônes de la navigation et des petits boutons
 document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset.ico)));
@@ -5124,8 +5273,10 @@ document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset
     reindexer();
     await recharger();
     await demarrerAuto();
+    const ongletAdresse = new URL(location.href).searchParams.get("onglet");
+    if (ongletAdresse) ouvrirOnglet(ongletAdresse, true); else document.title = "Oseille · À traiter";
   } catch (err) {
-    toast("Le stockage du navigateur n'est pas disponible (navigation privée ?). L'application ne peut pas enregistrer de données.", "erreur");
+    toast("Le stockage du navigateur n’est pas disponible (navigation privée ?). L’application ne peut pas enregistrer de données.", "erreur");
     $("btn-import").disabled = true;
   }
   resoudrePrete();
