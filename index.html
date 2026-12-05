@@ -4032,10 +4032,12 @@ async function syncAuto() {
     if (f.size > 0 && f.lastModified !== (await lireLocal("syncDernierLu"))) {
       const r = analyserClasseur(await lireClasseur(await f.arrayBuffer()));
       const { nouveautes, reglagesMaj } = await fusionner(r);
-      // Le classeur n'a pas tout ce que cet appareil connaît (ex. remplacé par une copie plus ancienne) :
-      // on le réécrit en entier, rien n'est perdu
-      const dansFichier = new Set(r.transactions.map((t) => t.id));
-      incomplet = toutes.some((t) => !dansFichier.has(t.id));
+      // Le classeur n'a pas tout ce que cet appareil connaît : transaction absente, ou modifiée ici plus
+      // récemment (ex. deux appareils qui écrivent presque en même temps). On le réécrit, rien n'est perdu.
+      const dansFichier = new Map(r.transactions.map((t) => [t.id, t.modifie || 0]));
+      const hFichier = r.horodatages || {}, hIci = await horodatages();
+      incomplet = toutes.some((t) => !dansFichier.has(t.id) || (t.modifie || 0) > dansFichier.get(t.id)) ||
+        CLES_SYNC.some((c) => (hIci[c] || 0) > (hFichier[c] || 0));
       await ecrireLocal("syncDernierLu", f.lastModified);
       if (nouveautes || reglagesMaj) {
         toast("Synchronisé : " + (nouveautes ? pl(nouveautes, "transaction") + " reçue" + (nouveautes > 1 ? "s" : "") : "réglages mis à jour") +
@@ -5033,7 +5035,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-05.6";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-06.1";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
