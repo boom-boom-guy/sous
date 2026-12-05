@@ -1,6 +1,6 @@
-# Consignes du projet « Mes comptes »
+# Consignes du projet « Oseille » (anciennement « Mes comptes »)
 
-Application web personnelle de suivi bancaire (un compte courant et un livret), utilisée en PWA
+Application web personnelle de suivi bancaire, nommée **Oseille** (icône : une pièce d'où sort une pousse, vert dollar). Les noms techniques (base `suivi-comptes`, dossier `MesComptes`, `comptes.xlsx`) restent inchangés pour ne pas casser les données (un compte courant et un livret), utilisée en PWA
 sur Mac, PC et iPhone. Ce fichier est relu au début de chaque session : il remplace l'historique
 des conversations précédentes.
 

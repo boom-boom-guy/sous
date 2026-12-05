@@ -1,6 +1,6 @@
-// Mes comptes : hôte iPhone pour Scriptable
+// Oseille : hôte iPhone pour Scriptable
 // ---------------------------------------------------------------------------
-// Ce script affiche l'application « Mes comptes » et fait le lien avec ton
+// Ce script affiche l'application « Oseille » et fait le lien avec ton
 // classeur dans iCloud Drive, sans fenêtre de choix de fichier :
 //   - au lancement, il donne le classeur à l'application ;
 //   - à chaque modification, l'application lui renvoie le classeur et il l'écrit ;
@@ -81,7 +81,7 @@ async function classeurOuCreation() {
 async function installerSiBesoin() {
   if (fm.fileExists(cheminApp)) await fm.downloadFileFromiCloud(cheminApp);
   if (fm.fileExists(cheminApp)) return true;
-  const choix = await alerte("Installer Mes comptes",
+  const choix = await alerte("Installer Oseille",
     "Télécharger l'application depuis " + SITE + " ? Elle sera gardée dans iCloud Drive › Scriptable › MesComptes.",
     ["Installer"]);
   if (choix === -1) return false;
@@ -153,7 +153,7 @@ async function rechercherMiseAJour(versionActuelle) {
     const html = await telechargerApp();
     const v = versionDe(html);
     if (v === versionActuelle) {
-      await alerte("Mes comptes", "Tu as déjà la dernière version (" + v + ").", []);
+      await alerte("Oseille", "Tu as déjà la dernière version (" + v + ").", []);
       return;
     }
     const choix = await alerte("Nouvelle version " + v,
@@ -190,6 +190,6 @@ async function principal() {
 try {
   await principal();
 } catch (e) {
-  await alerte("Mes comptes", "Erreur : " + (e.message || e), []);
+  await alerte("Oseille", "Erreur : " + (e.message || e), []);
 }
 Script.complete();

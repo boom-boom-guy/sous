@@ -1,6 +1,6 @@
 {
-  "name": "Mes comptes",
-  "short_name": "Comptes",
+  "name": "Oseille",
+  "short_name": "Oseille",
   "description": "Suivi personnel de mes comptes bancaires. Les données restent sur l'appareil.",
   "lang": "fr",
   "start_url": "./",

@@ -8,7 +8,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Comptes">
+<meta name="apple-mobile-web-app-title" content="Oseille">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
@@ -18,7 +18,7 @@
 -->
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none';">
-<title>Mes comptes</title>
+<title>Oseille</title>
 <style>
   /* =====================================================================
      STYLE : neutre et dense. La couleur ne sert qu'à signaler :
@@ -855,7 +855,7 @@
 
 <div class="app">
 <aside class="side">
-  <div class="marque">Mes comptes</div>
+  <div class="marque">Oseille</div>
   <nav class="onglets" role="tablist" aria-label="Sections" aria-orientation="vertical">
     <button role="tab" data-o="inbox" data-ico="inbox" aria-selected="true"><span class="t">À traiter</span><span class="badge num" id="inbox-compteur">0</span></button>
     <button role="tab" data-o="budgets" data-ico="target" aria-selected="false"><span class="t">Budgets</span></button>
@@ -4141,7 +4141,7 @@ async function demarrerAuto() {
 }
 
 /* ----- Hôte Scriptable (iPhone) -----
-   Sur iPhone, Safari ne peut pas écrire seul dans iCloud Drive. Le script Scriptable « Mes comptes »
+   Sur iPhone, Safari ne peut pas écrire seul dans iCloud Drive. Le script Scriptable « Oseille »
    (fichier scriptable/MesComptes.js du dépôt) affiche CETTE page et fait le lien avec le classeur :
    - il appelle pontScriptable.init(contenu, date) au lancement, puis maj(...) si un autre appareil a écrit ;
    - il attend les messages de la page avec pontScriptable.attendre() : « ecrire » (nouveau classeur)
@@ -5035,7 +5035,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-06.1";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-06.2";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
