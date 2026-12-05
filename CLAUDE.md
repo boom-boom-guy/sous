@@ -83,6 +83,12 @@ et budgets, 5 multi-appareils et PWA, 6 sécurité, sauvegardes, NAS (en cours),
 
 ## À faire (demandé, pas encore commencé)
 
+- **Refonte « esprit Apple », étape 2 : gestes** (maquettes validées sur la planche de design).
+  Décidé : fond blanc, accent vert Oseille, liste (pas de mode « une carte à la fois »).
+  Étape 1 faite (couleur, titres, capsule de verre, « Valider les N suggestions »). Reste : glisser une
+  ligne pour valider (1:1 avec le doigt, ressorts sans bibliothèque), panneaux du bas qu'on tire
+  pour fermer, respect de « Réduire les animations ».
+
 - **Import d'un ancien historique** venant d'un autre logiciel (mêmes catégories que Bankin).
   Attendre que l'utilisateur envoie : nom du logiciel, format, noms des colonnes et 2-3 lignes
   anonymisées. Idée retenue : bouton « Importer un historique », lignes déjà « validées »,

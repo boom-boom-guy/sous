@@ -34,8 +34,8 @@
     --pale: #9b9b98;
     --trait: #e6e6e2;
     --survol: #f3f3f0;
-    --accent: #2f5bd3;
-    --accent-fond: #edf1fc;
+    --accent: #2f8a57;          /* vert Oseille (celui de l'icône) */
+    --accent-fond: #eaf5ee;
     --entree: #1d7a46;
     --danger: #b83227;
     --danger-fond: #fbecea;
@@ -52,8 +52,8 @@
       --pale: #6f6f6c;
       --trait: #2c2c2b;
       --survol: #222221;
-      --accent: #8aa8ff;
-      --accent-fond: #1e2740;
+      --accent: #5fcf8f;
+      --accent-fond: #15301f;
       --entree: #63c98d;
       --danger: #ff8a7a;
       --danger-fond: #3a1c18;
@@ -90,7 +90,7 @@
   .btn:hover:not(:disabled) { background: var(--survol); }
   .btn-p { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   .btn-p:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-  @media (prefers-color-scheme: dark) { .btn-p { color: #0e1526; } }
+  @media (prefers-color-scheme: dark) { .btn-p { color: #06210f; } }
   .btn-danger { color: var(--danger); }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
   .lien {
@@ -122,7 +122,7 @@
     font-size: 12px; line-height: 18px; text-align: center; background: var(--survol); color: var(--doux);
   }
   .badge.actif { background: var(--accent); color: #fff; }
-  @media (prefers-color-scheme: dark) { .badge.actif { color: #0e1526; } }
+  @media (prefers-color-scheme: dark) { .badge.actif { color: #06210f; } }
 
   /* ---------- Panneau d’import ---------- */
   .panneau { border-top: 1px solid var(--trait); padding: 10px 0 12px; }
@@ -230,6 +230,15 @@
   html { -webkit-tap-highlight-color: transparent; }
   button, a, label, input, select, textarea, summary { touch-action: manipulation; }
   .btn:active:not(:disabled) { background: var(--survol); }
+  /* L'élément s'enfonce dès qu'on appuie (pas au relâchement) */
+  .btn, .rm-ok, .bs-b, .g-cat, .tabbar button { transition: transform 100ms ease-out; }
+  .btn:active:not(:disabled), .rm-ok:active, .bs-b:active, .g-cat:active, .tabbar button:active { transform: scale(0.96); }
+  @media (prefers-reduced-motion: reduce) { .btn, .rm-ok, .bs-b, .g-cat, .tabbar button { transition: none; } .btn:active, .rm-ok:active, .bs-b:active, .g-cat:active, .tabbar button:active { transform: none !important; } }
+  /* Bouton « Valider les N suggestions » */
+  .btn-tout { height: 36px; padding: 0 16px; border-radius: 10px; box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset, 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .btn-tout svg { width: 16px; height: 16px; }
+  /* Pastille d'état de la synchronisation */
+  .sync-info b.ok::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #22b867; vertical-align: 1px; }
 
   /* Lien d’accès direct au contenu (clavier) */
   .saut { position: absolute; left: 8px; top: -60px; z-index: 100; padding: 8px 12px; border-radius: var(--rayon);
@@ -400,8 +409,8 @@
   /* =====================================================================
      STYLE A : barre latérale, liste par jour, dense
      ===================================================================== */
-  :root { --survol-fort: #ebebe8; --trait-fort: #d4d4d0; --accent-bord: #d3ddf7; --orange: #b4690e; }
-  @media (prefers-color-scheme: dark) { :root { --survol-fort: #2a2a29; --trait-fort: #4a4a47; --accent-bord: #34446e; --orange: #f0b453; } }
+  :root { --survol-fort: #ebebe8; --trait-fort: #d4d4d0; --accent-bord: #cbe6d5; --orange: #b4690e; }
+  @media (prefers-color-scheme: dark) { :root { --survol-fort: #2a2a29; --trait-fort: #4a4a47; --accent-bord: #2a5a3c; --orange: #f0b453; } }
   body { font-size: 13px; background: var(--surface); }
   .app { display: flex; min-height: 100vh; }
   .side { position: sticky; top: 0; height: 100vh; width: 232px; flex: none; box-sizing: border-box; display: flex; flex-direction: column;
@@ -426,7 +435,7 @@
   .bandeau { margin: 0 -28px; padding: 6px 28px; }
   .panneau { margin: 0 -28px; padding: 12px 28px; background: var(--fond); border-top: 0; border-bottom: 1px solid var(--trait); }
   .tete { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 18px 0 14px; margin-bottom: 6px; border-bottom: 1px solid var(--trait); }
-  .tete h1 { margin: 0; font-size: 18px; font-weight: 600; }
+  .tete h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
   .droite-t { margin-left: auto; display: flex; align-items: center; gap: 12px; }
   .bloc { border-radius: var(--rayon); }
   #inbox, #bu-liste, #bu-sans { background: none; border: 0; }
@@ -453,7 +462,7 @@
   .btn-val { height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--trait); background: var(--surface);
              color: var(--doux); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
   .r:hover .btn-val:not(:disabled), .r:focus-within .btn-val:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
-  @media (prefers-color-scheme: dark) { .r:hover .btn-val:not(:disabled), .r:focus-within .btn-val:not(:disabled) { color: #0e1526; } }
+  @media (prefers-color-scheme: dark) { .r:hover .btn-val:not(:disabled), .r:focus-within .btn-val:not(:disabled) { color: #06210f; } }
   .btn-val:disabled { opacity: .45; cursor: not-allowed; }
   .btn-tog { font-weight: 500; color: var(--doux); padding: 0 4px; border-radius: 4px; }
   .btn-tog:hover { background: var(--survol-fort); }
@@ -684,20 +693,33 @@
     .soldes-m .solde { display: flex; gap: 6px; align-items: baseline; }
     .soldes-m .val { color: var(--encre); font-weight: 600; }
     .tete { padding: 8px 0 12px; border-bottom: 0; }
-    .tete h1 { font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+    .tete h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.025em; }
     .droite-t { margin-left: 0; width: 100%; }
     .btn { min-height: 44px; }
     .lien { padding: 10px 8px; }
     .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
     /* Barre d’onglets */
-    .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-              padding: 6px 4px env(safe-area-inset-bottom); background: color-mix(in srgb, var(--surface) 92%, transparent);
-              -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--trait); }
+    .tabbar { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 30;
+              padding: 4px; border-radius: 32px;
+              background: color-mix(in srgb, var(--surface) 62%, transparent);
+              -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+              border: 1px solid color-mix(in srgb, var(--surface) 70%, transparent);
+              box-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 1px 2px rgba(0, 0, 0, .06), 0 10px 28px rgba(0, 0, 0, .14); }
+    @media (prefers-reduced-transparency: reduce) { .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+    /* fondu en bas de l'écran : le contenu passe sous la capsule */
+    body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: calc(90px + env(safe-area-inset-bottom)); z-index: 29;
+                  pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--surface) 0%, transparent), var(--surface) 75%); }
     .tabbar button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
-                     min-height: 50px; padding: 4px 0 6px; border: 0; background: none; color: var(--pale); font: inherit; font-size: 11px; font-weight: 500; }
+                     min-height: 54px; padding: 6px 0; border: 0; border-radius: 28px; background: none; color: var(--doux); font: inherit; font-size: 10.5px; font-weight: 500; }
     .tabbar button svg { width: 24px; height: 24px; }
-    .tabbar button[aria-current=page] { color: var(--accent); }
+    .tabbar button[aria-current=page] { color: var(--accent); background: var(--accent-fond); font-weight: 600; }
+    .btn-tout { width: 100%; height: 48px; border-radius: 14px; font-size: 16px; order: 3; }
+    /* En-tête : titre et « Sélectionner » sur la même ligne, puis le gros bouton, puis les options */
+    #o-inbox .tete { gap: 6px 10px; }
+    #o-inbox .tete .btn-sel { order: 2; }
+    #o-inbox .tete #inbox-nb { order: 1; }
+    #o-inbox .tete .droite-t { order: 4; }
     .tb-badge { position: absolute; top: 0; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
                 background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; box-sizing: border-box; }
     .tb-point { position: absolute; top: 3px; left: calc(50% + 8px); width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
@@ -710,6 +732,7 @@
                background: none; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
     .rm-zone:active { background: var(--survol); }
     .rm .ico, .rm .ico .rond { width: 40px; height: 40px; }
+    .rm-raison { color: var(--pale); font-weight: 400; }
     .rm .ico .rond svg { width: 19px; height: 19px; }
     .rm-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .rm-nom { display: flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; overflow: hidden; }
@@ -940,6 +963,7 @@
   <section id="o-inbox" role="tabpanel" aria-label="À traiter">
     <header class="tete">
       <h1>À traiter</h1><span class="doux" id="inbox-nb"></span>
+      <button type="button" class="btn btn-p btn-tout" id="valider-sugg" data-ico="check-check" hidden></button>
       <button type="button" class="btn-sel" data-vue="inbox">Sélectionner</button>
       <div class="droite-t"><label class="case sel-tout-l"><input type="checkbox" id="sel-tout-inbox"> Tout sélectionner</label><label class="case"><input type="checkbox" id="regrouper" checked> Regrouper les libellés similaires</label></div>
     </header>
@@ -2793,7 +2817,31 @@ function blocGroupe(cle, groupe) {
 }
 
 // Affiche « À traiter » puis remet les cases cochées à jour
-function afficherInbox() { afficherInboxListe(); majSelection(); }
+function afficherInbox() { afficherInboxListe(); majSelection(); majValiderTout(); }
+
+// « Valider les N suggestions » : chaque opération à traiter qui a une suggestion est validée avec elle
+function aValiderEnBloc() {
+  return toutes.filter((t) => t.statut === "a_traiter" && suggestions.get(t.id) && indexSous.has(suggestions.get(t.id)));
+}
+function majValiderTout() {
+  const b = $("valider-sugg");
+  const n = aValiderEnBloc().length;
+  b.hidden = n < 2;
+  const texte = b.querySelector(".t") || b.appendChild(el("span", "t"));
+  texte.textContent = "Valider les " + n + " suggestions";
+}
+$("valider-sugg").addEventListener("click", async () => {
+  const liste = aValiderEnBloc();
+  if (!liste.length) return;
+  const anciennes = liste.map(propre);
+  try {
+    await ecrireLignes(liste.map((t) => ({ ...propre(t), statut: "validee", categorie: suggestions.get(t.id) })));
+    await recharger();
+    proposerAnnulation(anciennes, pl(liste.length, "opération") + " validée" + (liste.length > 1 ? "s" : "") + " avec leur suggestion");
+  } catch (err) {
+    toast("Échec de l’enregistrement : " + (err && err.message ? err.message : err), "erreur");
+  }
+});
 function afficherInboxListe() {
   fermerPop();
   const zone = $("inbox");
@@ -3865,7 +3913,10 @@ function ligneMobile(items) {
   nom.append(el("span", "", nomMarchand(t.libelle)));
   if (n > 1) nom.append(el("span", "rm-nb", "× " + n));
   if (t.compte !== COMPTES[0]) nom.append(el("span", "tag", t.compte));
-  const cat = el("span", "rm-cat" + (x ? " suggere" : ""), x ? x.sous.nom + " ?" : "Choisir une catégorie");
+  const cat = el("span", "rm-cat" + (x ? " suggere" : ""), x ? x.sous.nom : "Choisir une catégorie");
+  // Raison en version courte pour tenir sur la ligne : « vu 14 fois », « mot connu »…
+  const raisonCourte = (r) => { const m = /(\d+) opération/.exec(r || ""); return m ? "vu " + m[1] + " fois" : /mot/.test(r || "") ? "mot connu" : ""; };
+  if (x && raisonCourte(raisons.get(t.id))) cat.append(el("span", "rm-raison", " · " + raisonCourte(raisons.get(t.id))));
   const m = mb(t);
   if (m !== t.date.slice(0, 7)) cat.append(el("span", "rm-mois", " · budget " + MOIS_COURT[+m.slice(5, 7) - 1]));
   texte.append(nom, cat);
@@ -5182,7 +5233,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-06.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-06.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
@@ -5274,7 +5325,7 @@ document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset
     await recharger();
     await demarrerAuto();
     const ongletAdresse = new URL(location.href).searchParams.get("onglet");
-    if (ongletAdresse) ouvrirOnglet(ongletAdresse, true); else document.title = "Oseille · À traiter";
+    ouvrirOnglet(ongletAdresse || "inbox", true);
   } catch (err) {
     toast("Le stockage du navigateur n’est pas disponible (navigation privée ?). L’application ne peut pas enregistrer de données.", "erreur");
     $("btn-import").disabled = true;
