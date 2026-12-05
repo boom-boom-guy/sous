@@ -3903,7 +3903,7 @@ $("tb-plus").addEventListener("click", async () => {
 
   corps.append(el("div", "f-titre", "Partager entre appareils"));
   const info = el("div", "f-sync");
-  info.append(...[...$("sync-info").childNodes].map((n) => n.cloneNode(true)));
+  info.append(...[...$("sync-info").childNodes].filter((n) => n.nodeName !== "BUTTON").map((n) => n.cloneNode(true)));
   corps.append(info);
   const boutons = el("div", "f-actions");
   const recuperer = el("label", "btn f-action");
@@ -3915,7 +3915,14 @@ $("tb-plus").addEventListener("click", async () => {
   pub.append(icone("cloud-upload"), "Publier");
   pub.addEventListener("click", async () => { fermerFeuille(); await publier(); });
   boutons.append(recuperer, pub);
-  corps.append(boutons);
+  if (!poignee) corps.append(boutons);
+  else {
+    const maintenant = el("button", "btn f-action");
+    maintenant.type = "button";
+    maintenant.append(icone("refresh-cw"), "Synchroniser maintenant");
+    maintenant.addEventListener("click", () => { fermerFeuille(); syncAuto(); });
+    corps.append(maintenant);
+  }
 
   const liens = el("div", "f-liens");
   const lien = (texte, ico, action) => {
@@ -4007,7 +4014,7 @@ let etatAuto = "";             // "", "ok", "permission", "erreur"
 let syncEnCours = false, syncEncore = false, minuteurSync = null, erreurAuto = "";
 const TYPES_XLSX = [{ description: "Classeur Excel", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }];
 
-function planifierSync(delai = 2500) {
+function planifierSync(delai = hoteScriptable ? 600 : 2500) {
   if (!poignee) return;
   clearTimeout(minuteurSync);
   minuteurSync = setTimeout(syncAuto, delai);
@@ -4125,6 +4132,68 @@ async function demarrerAuto() {
   majBlocAuto();
   if (poignee) { afficherInfoSync(); planifierSync(300); }
 }
+
+/* ----- Hôte Scriptable (iPhone) -----
+   Sur iPhone, Safari ne peut pas écrire seul dans iCloud Drive. Le script Scriptable « Mes comptes »
+   (fichier scriptable/MesComptes.js du dépôt) affiche CETTE page et fait le lien avec le classeur :
+   - il appelle pontScriptable.init(contenu, date) au lancement, puis maj(...) si un autre appareil a écrit ;
+   - il attend les messages de la page avec pontScriptable.attendre() : « ecrire » (nouveau classeur)
+     ou « maj » (rechercher une nouvelle version de l'application).
+   La page ne fait aucune connexion : c'est le script qui lit et écrit le fichier. */
+let hoteScriptable = false;
+let fichierPont = { b64: "", t: 0 };
+const pontMessages = [];
+let pontAttente = null;
+let resoudrePrete;
+const appPrete = new Promise((r) => { resoudrePrete = r; });
+function envoyerAuScript(msg) {
+  if (pontAttente) { const f = pontAttente; pontAttente = null; f(msg); } else pontMessages.push(msg);
+}
+const versOctets = (b64) => Uint8Array.from(atob(b64 || ""), (c) => c.charCodeAt(0));
+async function versBase64(blob) {
+  const octets = new Uint8Array(await blob.arrayBuffer());
+  let texte = "";
+  for (let i = 0; i < octets.length; i += 0x8000) texte += String.fromCharCode.apply(null, octets.subarray(i, i + 0x8000));
+  return btoa(texte);
+}
+// Même interface que l'accès fichier de Chrome : syncAuto fonctionne sans changement
+const poigneePont = (nom) => ({
+  name: nom,
+  queryPermission: async () => "granted",
+  requestPermission: async () => "granted",
+  getFile: async () => new File([versOctets(fichierPont.b64)], nom, { lastModified: fichierPont.t }),
+  createWritable: async () => {
+    const morceaux = [];
+    return {
+      write: async (b) => { morceaux.push(b); },
+      close: async () => {
+        const b64 = await versBase64(new Blob(morceaux));
+        fichierPont = { b64, t: Date.now() };
+        envoyerAuScript({ type: "ecrire", b64 });
+      },
+    };
+  },
+});
+window.pontScriptable = {
+  async init(b64, t, nom) {
+    await appPrete;
+    if (DEMO) return "demo";
+    hoteScriptable = true;
+    document.body.classList.add("hote-scriptable");
+    fichierPont = { b64: b64 || "", t: t || 0 };
+    poignee = poigneePont(nom || "comptes.xlsx");
+    majBlocAuto();
+    afficherInfoSync();
+    planifierSync(0);
+    return "ok";
+  },
+  maj(b64, t) { fichierPont = { b64: b64 || "", t: t || 0 }; planifierSync(0); },
+  // Appelé par le script avec useCallback : rend le prochain message dès qu'il existe
+  attendre() {
+    const rendre = completion;   // fonction fournie par Scriptable pour cet appel
+    if (pontMessages.length) rendre(pontMessages.shift()); else pontAttente = rendre;
+  },
+};
 
 // ----- Publier : la version de cet appareil devient la nouvelle référence -----
 // Après une publication : plus rien n'est « à publier »
@@ -4959,7 +5028,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-05.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-05.5";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
@@ -4990,6 +5059,11 @@ $("appliquer-maj").addEventListener("click", () => {
   if (attente) attente.postMessage({ type: "activer" });
 });
 $("chercher-maj").addEventListener("click", async () => {
+  if (hoteScriptable) {
+    $("etat-maj").textContent = "Scriptable vérifie s'il existe une nouvelle version…";
+    envoyerAuScript({ type: "maj", version: VERSION_APP });
+    return;
+  }
   if (!enregistrementSW) { $("etat-maj").textContent = "Les mises à jour ne sont gérées que sur la version en ligne installée."; return; }
   $("etat-maj").textContent = "Recherche en cours…";
   try {
@@ -5047,6 +5121,7 @@ document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset
     toast("Le stockage du navigateur n'est pas disponible (navigation privée ?). L'application ne peut pas enregistrer de données.", "erreur");
     $("btn-import").disabled = true;
   }
+  resoudrePrete();
 })();
 </script>
 </body>

@@ -1,0 +1,142 @@
+// Mes comptes : hôte iPhone pour Scriptable
+// ---------------------------------------------------------------------------
+// Ce script affiche l'application « Mes comptes » et fait le lien avec ton
+// classeur dans iCloud Drive, sans fenêtre de choix de fichier :
+//   - au lancement, il donne le classeur à l'application ;
+//   - à chaque modification, l'application lui renvoie le classeur et il l'écrit ;
+//   - toutes les 20 secondes, il regarde si un autre appareil a écrit le classeur.
+//
+// Fichiers utilisés (iCloud Drive › Scriptable › MesComptes) :
+//   - index.html   : copie de l'application. Elle ne change jamais toute seule :
+//                    « Rechercher une mise à jour » (onglet Données) te demande ton accord.
+//   - comptes.xlsx : ton classeur, le même que sur le Mac (synchronisé par iCloud).
+//
+// Le script ne contacte Internet que pour télécharger l'application
+// (première installation, ou mise à jour acceptée). Tes données n'en sortent jamais.
+// ---------------------------------------------------------------------------
+
+const SITE = "https://boom-boom-guy.github.io/sous/";
+const NOM_CLASSEUR = "comptes.xlsx";
+
+const fm = FileManager.iCloud();
+const dossier = fm.joinPath(fm.documentsDirectory(), "MesComptes");
+if (!fm.fileExists(dossier)) fm.createDirectory(dossier, true);
+const cheminApp = fm.joinPath(dossier, "index.html");
+const cheminClasseur = fm.joinPath(dossier, NOM_CLASSEUR);
+
+const vue = new WebView();
+let derniereDate = 0;   // date du classeur que l'application connaît
+let ouverte = false;
+
+const versionDe = (html) => ((html || "").match(/const VERSION_APP = "([^"]+)"/) || [])[1] || "";
+
+// Petite fenêtre de message. Renvoie l'index du bouton choisi, -1 = Annuler.
+async function alerte(titre, message, boutons) {
+  const a = new Alert();
+  a.title = titre;
+  a.message = message;
+  if (!boutons.length) { a.addAction("OK"); return a.present(); }
+  boutons.forEach((b) => a.addAction(b));
+  a.addCancelAction("Annuler");
+  return a.present();
+}
+
+// Télécharge l'application en ligne (sans l'installer)
+async function telechargerApp() {
+  const req = new Request(SITE + "index.html?v=" + Date.now());
+  const html = await req.loadString();
+  if (!req.response || req.response.statusCode !== 200 || !versionDe(html)) {
+    throw new Error("Téléchargement de l'application impossible. Es-tu connecté à Internet ?");
+  }
+  return html;
+}
+
+// Lit le classeur (vide s'il n'existe pas encore : l'application le créera)
+async function lireClasseur() {
+  if (!fm.fileExists(cheminClasseur)) return { b64: "", t: 0 };
+  await fm.downloadFileFromiCloud(cheminClasseur);
+  return { b64: fm.read(cheminClasseur).toBase64String(), t: fm.modificationDate(cheminClasseur).getTime() };
+}
+
+// 1. Première installation : on demande avant de télécharger
+async function installerSiBesoin() {
+  if (fm.fileExists(cheminApp)) await fm.downloadFileFromiCloud(cheminApp);
+  if (fm.fileExists(cheminApp)) return true;
+  const choix = await alerte("Installer Mes comptes",
+    "Télécharger l'application depuis " + SITE + " ? Elle sera gardée dans iCloud Drive › Scriptable › MesComptes.",
+    ["Installer"]);
+  if (choix === -1) return false;
+  fm.writeString(cheminApp, await telechargerApp());
+  return true;
+}
+
+// 2. Charge l'application et lui donne le classeur
+async function chargerPage() {
+  await vue.loadHTML(fm.readString(cheminApp), SITE);
+  const c = await lireClasseur();
+  derniereDate = c.t;
+  const r = await vue.evaluateJavaScript(
+    "pontScriptable.init(" + JSON.stringify(c.b64) + ", " + c.t + ", " + JSON.stringify(NOM_CLASSEUR) + ")" +
+    ".then((x) => completion(x), (e) => completion('erreur : ' + e))", true);
+  if (r !== "ok") console.error("Démarrage de l'application : " + r);
+}
+
+// 3. Un autre appareil a-t-il écrit le classeur ?
+async function surveillerClasseur() {
+  if (!ouverte || !fm.fileExists(cheminClasseur)) return;
+  try {
+    await fm.downloadFileFromiCloud(cheminClasseur);
+    if (fm.modificationDate(cheminClasseur).getTime() === derniereDate) return;
+    const c = await lireClasseur();
+    derniereDate = c.t;
+    await vue.evaluateJavaScript("pontScriptable.maj(" + JSON.stringify(c.b64) + ", " + c.t + "); 1", false);
+  } catch (e) {
+    console.error("Lecture du classeur : " + e);
+  }
+}
+
+// 4. « Rechercher une mise à jour » dans l'application
+async function rechercherMiseAJour(versionActuelle) {
+  try {
+    const html = await telechargerApp();
+    const v = versionDe(html);
+    if (v === versionActuelle) {
+      await alerte("Mes comptes", "Tu as déjà la dernière version (" + v + ").", []);
+      return;
+    }
+    const choix = await alerte("Nouvelle version " + v,
+      "Version actuelle : " + versionActuelle + ". Installer la nouvelle version ?", ["Installer"]);
+    if (choix === -1) return;
+    fm.writeString(cheminApp, html);
+    await chargerPage();
+  } catch (e) {
+    await alerte("Mise à jour impossible", String(e.message || e), []);
+  }
+}
+
+// 5. Programme principal : afficher, puis traiter les messages jusqu'à la fermeture
+async function principal() {
+  if (!(await installerSiBesoin())) return;
+  await chargerPage();
+  ouverte = true;
+  const fermeture = vue.present(true).then(() => { ouverte = false; return null; });
+  const minuteur = Timer.schedule(20000, true, surveillerClasseur);
+  while (ouverte) {
+    const message = await Promise.race([vue.evaluateJavaScript("pontScriptable.attendre()", true), fermeture]);
+    if (!message) break;
+    if (message.type === "ecrire") {
+      fm.write(cheminClasseur, Data.fromBase64String(message.b64));
+      derniereDate = fm.modificationDate(cheminClasseur).getTime();
+    } else if (message.type === "maj") {
+      await rechercherMiseAJour(message.version);
+    }
+  }
+  minuteur.invalidate();
+}
+
+try {
+  await principal();
+} catch (e) {
+  await alerte("Mes comptes", "Erreur : " + (e.message || e), []);
+}
+Script.complete();

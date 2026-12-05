@@ -49,6 +49,11 @@ des conversations précédentes.
   - Synchronisation automatique (Chrome/Edge sur ordinateur, `SYNC_POSSIBLE`) : accès au classeur
     gardé (`poignee`, réglage local `syncFichier`) ; `syncAuto` lit, fusionne, puis réécrit s'il reste
     des changements ; jamais en démo. Sur iPhone, le partage enregistre sous « comptes.xlsx ».
+  - iPhone via Scriptable : `scriptable/MesComptes.js` (à coller dans Scriptable) affiche une copie locale
+    de `index.html` (iCloud Drive › Scriptable › MesComptes, mise à jour seulement avec accord) et lit/écrit
+    `comptes.xlsx` du même dossier. Côté page : `pontScriptable` (`init`, `maj`, `attendre`) et
+    `poigneePont`, même interface que l'accès fichier de Chrome. Pas de CloudKit (payant, incompatible
+    avec la protection avancée d'iCloud). Pas encore validé sur un vrai iPhone.
 - `sw.js` : version figée ; une nouvelle version ne s'applique qu'après clic sur
   « Mettre à jour ». `manifest.webmanifest` et icônes PNG pour l'installation.
 - Hébergement du code seul : GitHub Pages (dépôt `boom-boom-guy/sous`).
@@ -77,12 +82,6 @@ et budgets, 5 multi-appareils et PWA, 6 sécurité, sauvegardes, NAS (en cours),
 7 open banking (Enable Banking, plus tard).
 
 ## À faire (demandé, pas encore commencé)
-
-- **iPhone automatique via Scriptable** (plan validé : Mac/PC en Chrome/Edge déjà fait). Le même
-  `index.html` (copie locale dans `iCloud Drive/Scriptable/`, mise à jour à la demande pour garder la
-  version figée) chargé dans une WebView Scriptable ; un petit script Scriptable lit et écrit
-  `comptes.xlsx` sans sélecteur de fichier. Pas d'option CloudKit (payant, incompatible avec la
-  protection avancée d'iCloud).
 
 - **Import d'un ancien historique** venant d'un autre logiciel (mêmes catégories que Bankin).
   Attendre que l'utilisateur envoie : nom du logiciel, format, noms des colonnes et 2-3 lignes
