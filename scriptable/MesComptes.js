@@ -93,11 +93,14 @@ async function chargerPage() {
     "pontScriptable.init(" + JSON.stringify(c.b64) + ", " + c.t + ", " + JSON.stringify(NOM_CLASSEUR) + ")" +
     ".then((x) => completion(x), (e) => completion('erreur : ' + e)); 0", true);
   if (r !== "ok") console.error("Démarrage de l'application : " + r);
-  // Diagnostic visible dans le journal de Scriptable (lancer le script depuis l'éditeur)
+  console.log("Démarrage : " + r + ", classeur " + (c.b64 ? Math.round(c.b64.length * 0.75 / 1024) + " Ko" : "absent ou vide"));
+  // Diagnostic dans le journal de Scriptable, 3 secondes plus tard (lancer le script depuis l'éditeur)
+  await new Promise((ok) => Timer.schedule(3000, false, ok));
   const etat = await vue.evaluateJavaScript(
-    "JSON.stringify({ pret: document.readyState, largeur: innerWidth, hauteur: innerHeight, " +
-    "texte: document.body ? document.body.innerText.length : -1, transactions: typeof toutes !== 'undefined' ? toutes.length : -1 })", false);
-  console.log("Démarrage : " + r + " " + etat);
+    "JSON.stringify({ stockage: typeof base !== 'undefined' && !!base, transactions: typeof toutes !== 'undefined' ? toutes.length : -1, " +
+    "recu: typeof fichierPont !== 'undefined' ? fichierPont.b64.length : -1, synchro: typeof etatAuto !== 'undefined' ? etatAuto : '?', " +
+    "erreur: typeof erreurAuto !== 'undefined' ? erreurAuto : '?', message: (document.getElementById('toast') || {}).textContent || '' })", false);
+  console.log("État : " + etat);
 }
 
 // 3. Un autre appareil a-t-il écrit le classeur ?
