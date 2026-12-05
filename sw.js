@@ -10,7 +10,7 @@
 
    À chaque nouvelle version publiée, change VERSION (et VERSION_APP dans index.html).
    ===================================================================== */
-const VERSION = "comptes-2026-12-05.3";
+const VERSION = "comptes-2026-12-05.4";
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 // Installation : on télécharge la nouvelle version, sans l'activer

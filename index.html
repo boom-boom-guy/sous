@@ -620,6 +620,10 @@
   .sync-info { padding: 6px 10px 0; font-size: 12px; color: var(--pale); line-height: 1.5; }
   .sync-info b { display: block; font-weight: 600; }
   .sync-info b.attention { color: var(--accent); }
+  .sync-info b.ok { color: var(--vert, #15803d); }
+  .sync-info .lien-sync { display: inline; padding: 0; border: 0; background: none; font: inherit; color: var(--accent);
+    text-decoration: underline; cursor: pointer; }
+  body.sync-auto .sync-boutons { display: none; }
   .panneau .etape { font-weight: 600; margin-right: 4px; }
   #sync-etape2 { margin-top: 10px; }
   @media (max-width: 760px) {
@@ -1055,6 +1059,20 @@
         <p><b>Publier</b> : enregistre la version de cet appareil comme nouvelle référence. Range le classeur dans le dossier
           « Comptes » (sur iPhone : Partager, puis « Enregistrer dans Fichiers »).</p>
         <p>Routine conseillée : Récupérer avant de travailler, Publier après.</p>
+      </div>
+      <div class="reglage" id="bloc-auto" hidden>
+        <h2>Synchronisation automatique</h2>
+        <p>Dans Chrome ou Edge, l'application peut lire et écrire elle-même ton classeur dans iCloud Drive : plus besoin de
+          Récupérer ni de Publier. Elle récupère à l'ouverture et toutes les 2 minutes, et publie quelques secondes après
+          chaque modification (en fusionnant d'abord, donc sans rien écraser).</p>
+        <p>Choisis le classeur que tu utilises déjà (sur iPhone, enregistre-le sous le nom « comptes.xlsx »), ou crée-le.
+          Conseil sur Mac : clic droit sur le dossier dans le Finder, « Toujours conserver le téléchargement ».</p>
+        <p id="auto-etat" class="aide"></p>
+        <div class="rangee">
+          <button class="btn" id="auto-choisir">Choisir mon classeur…</button>
+          <button class="btn" id="auto-creer">Créer « comptes.xlsx »…</button>
+          <button class="btn" id="auto-arreter" hidden>Arrêter la synchronisation automatique</button>
+        </div>
       </div>
       <div class="reglage">
         <h2>Classeur Excel</h2>
@@ -2158,6 +2176,7 @@ async function recharger() {
   afficherAnalyse();
   afficherBudgets();
   afficherInfoSync();
+  planifierSync();
 }
 
 /* =====================================================================
@@ -3585,9 +3604,10 @@ function nomClasseur() {
 }
 // Sur iPhone : menu Partager (« Enregistrer dans Fichiers ») ; sur ordinateur : téléchargement
 async function enregistrerClasseur(blob) {
-  const nom = nomClasseur();
-  const fichier = new File([blob], nom, { type: blob.type });
   const tactile = window.matchMedia("(pointer: coarse)").matches;
+  // Sur iPhone, toujours le même nom : « Enregistrer dans Fichiers » propose alors de remplacer l'ancien
+  const nom = tactile ? "comptes.xlsx" : nomClasseur();
+  const fichier = new File([blob], nom, { type: blob.type });
   if (tactile && navigator.canShare && navigator.canShare({ files: [fichier] })) {
     try { await navigator.share({ files: [fichier] }); return true; }
     catch (e) { if (e.name === "AbortError") return false; }
@@ -3617,6 +3637,7 @@ async function afficherInfoSync() {
   const aPublier = toutes.filter((t) => t.aPublier).length;
   const reglages = !!(await lireLocal("reglagesAPublier"));
   const info = $("sync-info");
+  if (poignee) { afficherInfoAuto(info, aPublier || reglages); return; }
   const ligne1 = el("b", aPublier || reglages ? "attention" : "",
     aPublier ? aPublier + " changement" + (aPublier > 1 ? "s" : "") + " à publier" + (reglages ? " (+ réglages)" : "")
       : reglages ? "Réglages à publier" : toutes.length ? "Rien à publier" : "");
@@ -3975,13 +3996,147 @@ $("recuperer-fichier").addEventListener("change", async (e) => {
   }
 });
 
+/* ----- Synchronisation automatique (Chrome et Edge sur ordinateur) -----
+   L'application garde un « accès » au classeur choisi une fois (stocké sur cet appareil).
+   Cycle : lire le classeur -> fusionner (comme Récupérer) -> s'il reste des changements, réécrire
+   le classeur (comme Publier). On fusionne toujours avant d'écrire : rien n'est écrasé.
+   Safari (Mac et iPhone) ne permet pas cet accès : les boutons manuels restent alors. */
+const SYNC_POSSIBLE = "showOpenFilePicker" in window && "showSaveFilePicker" in window && !DEMO;
+let poignee = null;            // accès au classeur
+let etatAuto = "";             // "", "ok", "permission", "erreur"
+let syncEnCours = false, syncEncore = false, minuteurSync = null, erreurAuto = "";
+const TYPES_XLSX = [{ description: "Classeur Excel", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }];
+
+function planifierSync(delai = 2500) {
+  if (!poignee) return;
+  clearTimeout(minuteurSync);
+  minuteurSync = setTimeout(syncAuto, delai);
+}
+
+async function syncAuto() {
+  if (!poignee) return;
+  if (syncEnCours) { syncEncore = true; return; }
+  syncEnCours = true;
+  try {
+    if ((await poignee.queryPermission({ mode: "readwrite" })) !== "granted") { etatAuto = "permission"; return; }
+    // 1. Récupérer, seulement si le classeur a changé depuis la dernière lecture
+    const f = await poignee.getFile();
+    if (f.size > 0 && f.lastModified !== (await lireLocal("syncDernierLu"))) {
+      const r = analyserClasseur(await lireClasseur(await f.arrayBuffer()));
+      const { nouveautes, reglagesMaj } = await fusionner(r);
+      await ecrireLocal("syncDernierLu", f.lastModified);
+      if (nouveautes || reglagesMaj) {
+        toast("Synchronisé : " + (nouveautes ? pl(nouveautes, "transaction") + " reçue" + (nouveautes > 1 ? "s" : "") : "réglages mis à jour") +
+          " depuis tes autres appareils");
+      }
+    }
+    // 2. Publier, s'il reste des changements faits ici (ou si le classeur est vide)
+    const aPublier = toutes.some((t) => t.aPublier) || !!(await lireLocal("reglagesAPublier"));
+    if (aPublier || f.size === 0) {
+      const w = await poignee.createWritable();
+      await w.write(await fabriquerClasseur());
+      await w.close();
+      await ecrireLocal("syncDernierLu", (await poignee.getFile()).lastModified);
+      await marquerPublie();
+      await recharger();
+    }
+    await ecrireLocal("derniereRecuperation", Date.now());
+    etatAuto = "ok";
+    erreurAuto = "";
+  } catch (err) {
+    etatAuto = "erreur";
+    const msg = err && err.message ? err.message : String(err);
+    if (msg !== erreurAuto) toast("Synchronisation automatique impossible : " + msg + "\nTes données sur cet appareil ne sont pas touchées.", "erreur");
+    erreurAuto = msg;
+  } finally {
+    syncEnCours = false;
+    afficherInfoSync();
+    if (syncEncore) { syncEncore = false; planifierSync(500); }
+  }
+}
+
+function afficherInfoAuto(info, reste) {
+  const titre = { ok: "Synchronisation automatique", permission: "Synchronisation en pause", erreur: "Synchronisation en erreur" }[etatAuto]
+    || "Synchronisation automatique…";
+  const b = el("b", etatAuto === "ok" && !reste ? "ok" : "attention", titre);
+  const parts = [b];
+  if (etatAuto === "permission") {
+    const l = el("button", "lien-sync", "Autoriser l'accès au classeur");
+    l.type = "button";
+    l.addEventListener("click", reprendreAuto);
+    parts.push(l);
+  } else {
+    parts.push(document.createTextNode((reste ? "Envoi en attente · " : "À jour · ") + poignee.name));
+    parts.push(el("br"));
+    const l = el("button", "lien-sync", "Synchroniser maintenant");
+    l.type = "button";
+    l.addEventListener("click", () => syncAuto());
+    parts.push(l);
+  }
+  info.replaceChildren(...parts);
+  $("tb-point").hidden = !(reste || etatAuto !== "ok");
+  majBlocAuto();
+}
+
+function majBlocAuto() {
+  const bloc = $("bloc-auto");
+  bloc.hidden = !SYNC_POSSIBLE;
+  document.body.classList.toggle("sync-auto", !!poignee);
+  $("auto-choisir").hidden = $("auto-creer").hidden = !!poignee;
+  $("auto-arreter").hidden = !poignee;
+  $("auto-etat").textContent = poignee ? "Classeur synchronisé : « " + poignee.name + " »." : "Pas encore activée sur cet appareil.";
+}
+
+async function activerAuto(h) {
+  if ((await h.requestPermission({ mode: "readwrite" })) !== "granted") { toast("Accès refusé : la synchronisation automatique n'est pas activée.", "erreur"); return; }
+  poignee = h;
+  await ecrireLocal("syncFichier", h);
+  await ecrireLocal("syncDernierLu", null);   // lire le classeur en entier la première fois
+  toast("Synchronisation automatique activée avec « " + h.name + " »");
+  majBlocAuto();
+  await syncAuto();
+}
+async function reprendreAuto() {
+  if (poignee && (await poignee.requestPermission({ mode: "readwrite" })) === "granted") syncAuto();
+}
+$("auto-choisir").addEventListener("click", async () => {
+  try { const [h] = await window.showOpenFilePicker({ types: TYPES_XLSX, multiple: false }); await activerAuto(h); }
+  catch (e) { if (e.name !== "AbortError") toast("Impossible d'ouvrir ce classeur : " + e.message, "erreur"); }
+});
+$("auto-creer").addEventListener("click", async () => {
+  try { await activerAuto(await window.showSaveFilePicker({ suggestedName: "comptes.xlsx", types: TYPES_XLSX })); }
+  catch (e) { if (e.name !== "AbortError") toast("Impossible de créer le classeur : " + e.message, "erreur"); }
+});
+$("auto-arreter").addEventListener("click", async () => {
+  poignee = null;
+  etatAuto = "";
+  clearTimeout(minuteurSync);
+  await ecrireLocal("syncFichier", null);
+  toast("Synchronisation automatique arrêtée : les boutons Récupérer et Publier reviennent.");
+  majBlocAuto();
+  afficherInfoSync();
+});
+// Retour sur l'application, et toutes les 2 minutes : on regarde si un autre appareil a publié
+document.addEventListener("visibilitychange", () => { if (!document.hidden) planifierSync(300); });
+setInterval(() => { if (!document.hidden) planifierSync(0); }, 120000);
+async function demarrerAuto() {
+  if (!SYNC_POSSIBLE) return;
+  try { poignee = (await lireLocal("syncFichier")) || null; } catch { poignee = null; }
+  majBlocAuto();
+  if (poignee) { afficherInfoSync(); planifierSync(300); }
+}
+
 // ----- Publier : la version de cet appareil devient la nouvelle référence -----
-async function publier() {
-  if (!(await enregistrerClasseur(await fabriquerClasseur()))) return;
+// Après une publication : plus rien n'est « à publier »
+async function marquerPublie() {
   const publies = toutes.filter((t) => t.aPublier).map((t) => ({ ...propre(t), aPublier: false }));
   await ecrireLignes(publies, true);
   await ecrireLocal("reglagesAPublier", false);
   await ecrireLocal("dernierePublication", Date.now());
+}
+async function publier() {
+  if (!(await enregistrerClasseur(await fabriquerClasseur()))) return;
+  await marquerPublie();
   await recharger();
   toast("Version publiée. Range le classeur dans ton dossier iCloud Drive « Comptes ».");
 }
@@ -4804,7 +4959,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-05.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-05.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
@@ -4887,6 +5042,7 @@ document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset
     $("jour-bascule").value = jourBascule;
     reindexer();
     await recharger();
+    await demarrerAuto();
   } catch (err) {
     toast("Le stockage du navigateur n'est pas disponible (navigation privée ?). L'application ne peut pas enregistrer de données.", "erreur");
     $("btn-import").disabled = true;
