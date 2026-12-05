@@ -2221,10 +2221,14 @@ function clavierListe(champ, getOptions, getActif, setActif, valider) {
 }
 
 // Catégories utilisées récemment (les plus récentes d'abord)
+// Les dernières catégories que TU as choisies : triées par date de classement
+// (champ « modifie »), et non par date de l'opération à la banque.
 function recentes(max) {
   const vues = [];
-  for (const t of toutes) {
-    if (t.statut === "validee" && indexSous.has(t.categorie) && !vues.includes(t.categorie)) {
+  const classees = toutes.filter((t) => t.statut === "validee" && indexSous.has(t.categorie))
+    .sort((a, b) => (b.modifie || 0) - (a.modifie || 0));
+  for (const t of classees) {
+    if (!vues.includes(t.categorie)) {
       vues.push(t.categorie);
       if (vues.length >= max) break;
     }
@@ -4521,7 +4525,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-05.1";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-05.2";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 

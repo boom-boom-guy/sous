@@ -70,3 +70,11 @@ des conversations précédentes.
 0 cadrage, 1 source des données (CSV), 2 stockage, 3 prototype, 4 catégories, graphiques
 et budgets, 5 multi-appareils et PWA, 6 sécurité, sauvegardes, NAS (en cours),
 7 open banking (Enable Banking, plus tard).
+
+## À faire (demandé, pas encore commencé)
+
+- **Import d'un ancien historique** venant d'un autre logiciel (mêmes catégories que Bankin).
+  Attendre que l'utilisateur envoie : nom du logiciel, format, noms des colonnes et 2-3 lignes
+  anonymisées. Idée retenue : bouton « Importer un historique », lignes déjà « validées »,
+  import seulement des opérations antérieures au premier CSV de la banque (évite les doublons),
+  solde recalculé à rebours depuis le solde connu.
