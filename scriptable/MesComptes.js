@@ -93,6 +93,11 @@ async function chargerPage() {
     "pontScriptable.init(" + JSON.stringify(c.b64) + ", " + c.t + ", " + JSON.stringify(NOM_CLASSEUR) + ")" +
     ".then((x) => completion(x), (e) => completion('erreur : ' + e)); 0", true);
   if (r !== "ok") console.error("Démarrage de l'application : " + r);
+  // Diagnostic visible dans le journal de Scriptable (lancer le script depuis l'éditeur)
+  const etat = await vue.evaluateJavaScript(
+    "JSON.stringify({ pret: document.readyState, largeur: innerWidth, hauteur: innerHeight, " +
+    "texte: document.body ? document.body.innerText.length : -1, transactions: typeof toutes !== 'undefined' ? toutes.length : -1 })", false);
+  console.log("Démarrage : " + r + " " + etat);
 }
 
 // 3. Un autre appareil a-t-il écrit le classeur ?
@@ -131,9 +136,10 @@ async function rechercherMiseAJour(versionActuelle) {
 // 5. Programme principal : afficher, puis traiter les messages jusqu'à la fermeture
 async function principal() {
   if (!(await installerSiBesoin())) return;
-  await chargerPage();
+  // On ouvre l'écran AVANT d'y charger l'application : chargée hors écran, la page restait noire
   ouverte = true;
   const fermeture = vue.present(true).then(() => { ouverte = false; return null; });
+  await chargerPage();
   const minuteur = Timer.schedule(20000, true, surveillerClasseur);
   while (ouverte) {
     const message = await Promise.race([vue.evaluateJavaScript("pontScriptable.attendre(); 0", true), fermeture]);
