@@ -4358,7 +4358,7 @@ $("tb-plus").addEventListener("click", async () => {
     const maintenant = el("button", "btn f-action");
     maintenant.type = "button";
     maintenant.append(icone("refresh-cw"), "Synchroniser maintenant");
-    maintenant.addEventListener("click", () => { fermerFeuille(); syncAuto(); });
+    maintenant.addEventListener("click", () => { fermerFeuille(); syncManuelle(); });
     corps.append(maintenant);
   }
 
@@ -4449,7 +4449,7 @@ $("recuperer-fichier").addEventListener("change", async (e) => {
 const SYNC_POSSIBLE = "showOpenFilePicker" in window && "showSaveFilePicker" in window && !DEMO;
 let poignee = null;            // accès au classeur
 let etatAuto = "";             // "", "ok", "permission", "erreur"
-let syncEnCours = false, syncEncore = false, minuteurSync = null, erreurAuto = "";
+let syncEnCours = false, syncEncore = false, minuteurSync = null, erreurAuto = "", derniereSyncOk = 0;
 const TYPES_XLSX = [{ description: "Classeur Excel", accept: { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"] } }];
 
 function planifierSync(delai = hoteScriptable ? 600 : 2500) {
@@ -4458,16 +4458,19 @@ function planifierSync(delai = hoteScriptable ? 600 : 2500) {
   minuteurSync = setTimeout(syncAuto, delai);
 }
 
-async function syncAuto() {
-  if (!poignee) return;
-  if (syncEnCours) { syncEncore = true; return; }
+// Renvoie le bilan { recues, reglages, envoyees }, ou null si la synchronisation n'a pas pu se faire.
+// forcer = relire le classeur même s'il ne semble pas avoir changé (bouton « Synchroniser maintenant »).
+async function syncAuto(forcer) {
+  if (!poignee) return null;
+  if (syncEnCours) { syncEncore = true; return null; }
   syncEnCours = true;
+  const bilan = { recues: 0, reglages: false, envoyees: 0 };
   try {
-    if ((await poignee.queryPermission({ mode: "readwrite" })) !== "granted") { etatAuto = "permission"; return; }
+    if ((await poignee.queryPermission({ mode: "readwrite" })) !== "granted") { etatAuto = "permission"; return null; }
     // 1. Récupérer, seulement si le classeur a changé depuis la dernière lecture
     const f = await poignee.getFile();
     let incomplet = false;
-    if (f.size > 0 && f.lastModified !== (await lireLocal("syncDernierLu"))) {
+    if (f.size > 0 && (forcer || f.lastModified !== (await lireLocal("syncDernierLu")))) {
       const r = analyserClasseur(await lireClasseur(await f.arrayBuffer()));
       const { nouveautes, reglagesMaj } = await fusionner(r);
       // Le classeur n'a pas tout ce que cet appareil connaît : transaction absente, ou modifiée ici plus
@@ -4477,7 +4480,9 @@ async function syncAuto() {
       incomplet = toutes.some((t) => !dansFichier.has(t.id) || (t.modifie || 0) > dansFichier.get(t.id)) ||
         CLES_SYNC.some((c) => (hIci[c] || 0) > (hFichier[c] || 0));
       await ecrireLocal("syncDernierLu", f.lastModified);
-      if (nouveautes || reglagesMaj) {
+      bilan.recues = nouveautes;
+      bilan.reglages = reglagesMaj;
+      if (!forcer && (nouveautes || reglagesMaj)) {
         toast("Synchronisé : " + (nouveautes ? pl(nouveautes, "transaction") + " reçue" + (nouveautes > 1 ? "s" : "") : "réglages mis à jour") +
           " depuis tes autres appareils");
       }
@@ -4485,6 +4490,7 @@ async function syncAuto() {
     // 2. Publier, s'il reste des changements faits ici (ou si le classeur est vide)
     const aPublier = toutes.some((t) => t.aPublier) || !!(await lireLocal("reglagesAPublier"));
     if (aPublier || incomplet || f.size === 0) {
+      bilan.envoyees = toutes.filter((t) => t.aPublier).length;
       const w = await poignee.createWritable();
       await w.write(await fabriquerClasseur());
       await w.close();
@@ -4495,17 +4501,43 @@ async function syncAuto() {
     await ecrireLocal("derniereRecuperation", Date.now());
     etatAuto = "ok";
     erreurAuto = "";
+    derniereSyncOk = Date.now();
+    return bilan;
   } catch (err) {
     etatAuto = "erreur";
     const msg = err && err.message ? err.message : String(err);
     if (msg !== erreurAuto) toast("Synchronisation automatique impossible : " + msg + "\nTes données sur cet appareil ne sont pas touchées.", "erreur");
     erreurAuto = msg;
+    return null;
   } finally {
     syncEnCours = false;
     afficherInfoSync();
     if (syncEncore) { syncEncore = false; planifierSync(500); }
   }
 }
+
+// « Synchroniser maintenant » : relit vraiment le classeur et dit ce qui s'est passé
+let syncManuelleEnCours = false;
+async function syncManuelle() {
+  if (!poignee || syncManuelleEnCours) return;
+  syncManuelleEnCours = true;
+  afficherInfoSync();
+  try {
+    while (syncEnCours) await new Promise((ok) => setTimeout(ok, 100));   // attendre une synchro déjà lancée
+    if (hoteScriptable) await relireViaScript();                           // iPhone : le script relit iCloud tout de suite
+    const b = await syncAuto(true);
+    if (!b) return;                                                        // erreur : déjà signalée
+    const parts = [];
+    if (b.recues) parts.push(pl(b.recues, "transaction") + " reçue" + (b.recues > 1 ? "s" : ""));
+    if (b.reglages) parts.push("réglages mis à jour");
+    if (b.envoyees) parts.push(pl(b.envoyees, "changement") + " envoyé" + (b.envoyees > 1 ? "s" : ""));
+    toast(parts.length ? "Synchronisé : " + parts.join(", ") + "." : "Tout est à jour : rien de nouveau sur tes autres appareils.");
+  } finally {
+    syncManuelleEnCours = false;
+    afficherInfoSync();
+  }
+}
+const heureCourte = (ms) => new Date(ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 function afficherInfoAuto(info, reste) {
   const titre = { ok: "Synchronisation automatique", permission: "Synchronisation en pause", erreur: "Synchronisation en erreur" }[etatAuto]
@@ -4518,11 +4550,13 @@ function afficherInfoAuto(info, reste) {
     l.addEventListener("click", reprendreAuto);
     parts.push(l);
   } else {
-    parts.push(document.createTextNode((reste ? "Envoi en attente · " : "À jour · ") + poignee.name));
+    const vu = derniereSyncOk ? " · vérifié à " + heureCourte(derniereSyncOk) : "";
+    parts.push(document.createTextNode((reste ? "Envoi en attente" : "À jour") + vu));
     parts.push(el("br"));
-    const l = el("button", "lien-sync", "Synchroniser maintenant");
+    const l = el("button", "lien-sync", syncManuelleEnCours ? "Synchronisation…" : "Synchroniser maintenant");
     l.type = "button";
-    l.addEventListener("click", () => syncAuto());
+    l.disabled = syncManuelleEnCours;
+    l.addEventListener("click", syncManuelle);
     parts.push(l);
   }
   info.replaceChildren(...parts);
@@ -4586,6 +4620,16 @@ async function demarrerAuto() {
      ou « maj » (rechercher une nouvelle version de l'application).
    La page ne fait aucune connexion : c'est le script qui lit et écrit le fichier. */
 let hoteScriptable = false;
+let finRelecture = null;
+// Demande au script Scriptable de relire le classeur dans iCloud (au plus 8 secondes d'attente)
+function relireViaScript() {
+  return new Promise((ok) => {
+    const fin = () => { clearTimeout(minuteur); finRelecture = null; ok(); };
+    const minuteur = setTimeout(fin, 8000);   // ancien script qui ne connaît pas « relire » : on continue
+    finRelecture = fin;
+    envoyerAuScript({ type: "relire" });
+  });
+}
 let fichierPont = { b64: "", t: 0 };
 const pontMessages = [];
 let pontAttente = null;
@@ -4632,7 +4676,9 @@ window.pontScriptable = {
     planifierSync(0);
     return "ok";
   },
-  maj(b64, t) { fichierPont = { b64: b64 || "", t: t || 0 }; planifierSync(0); },
+  maj(b64, t) { fichierPont = { b64: b64 || "", t: t || 0 }; if (finRelecture) finRelecture(); else planifierSync(0); },
+  // Réponse du script à « relire » quand le fichier n'a pas changé
+  inchange() { if (finRelecture) finRelecture(); },
   // Appelé par le script avec useCallback : rend le prochain message dès qu'il existe
   attendre() {
     const rendre = completion;   // fonction fournie par Scriptable pour cet appel
@@ -5474,7 +5520,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-06.6";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-06.7";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 

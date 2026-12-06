@@ -147,6 +147,22 @@ async function surveillerClasseur() {
   }
 }
 
+// 3 bis. « Synchroniser maintenant » : relire le classeur tout de suite, même s'il n'a pas changé
+async function relireMaintenant() {
+  try {
+    const c = await lireClasseur();
+    if (c && c.t !== derniereDate) {
+      derniereDate = c.t;
+      await vue.evaluateJavaScript("pontScriptable.maj(" + JSON.stringify(c.b64) + ", " + c.t + "); 1", false);
+    } else {
+      await vue.evaluateJavaScript("pontScriptable.inchange(); 1", false);
+    }
+  } catch (e) {
+    console.error("Relecture du classeur : " + e);
+    await vue.evaluateJavaScript("pontScriptable.inchange(); 1", false);
+  }
+}
+
 // 4. « Rechercher une mise à jour » dans l'application
 async function rechercherMiseAJour(versionActuelle) {
   try {
@@ -182,6 +198,8 @@ async function principal() {
       derniereDate = fm.modificationDate(cheminClasseur).getTime();
     } else if (message.type === "maj") {
       await rechercherMiseAJour(message.version);
+    } else if (message.type === "relire") {
+      await relireMaintenant();
     }
   }
   minuteur.invalidate();
