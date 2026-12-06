@@ -733,6 +733,21 @@
     .rm-zone:active { background: var(--survol); }
     .rm .ico, .rm .ico .rond { width: 40px; height: 40px; }
     .rm-raison { color: var(--pale); font-weight: 400; }
+    /* Glisser une ligne : à droite pour valider, à gauche pour choisir la catégorie */
+    .rm { position: relative; overflow: hidden; }
+    .rm-glisse { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: var(--surface);
+                 position: relative; z-index: 1; touch-action: pan-y; will-change: transform; }
+    .rm-glisse * { touch-action: pan-y; }
+    .rm-fond { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+               font-weight: 600; font-size: 15px; color: #fff; background: var(--accent); }
+    .rm-fond[data-sens="gauche"] { background: #5b6b8c; }
+    .rm-fond span { display: inline-flex; align-items: center; gap: 6px; opacity: var(--p, 0); transform: scale(calc(.85 + .15 * var(--p, 0)));
+                    transition: transform 120ms ease-out; }
+    .rm-fond.pret span { transform: scale(1.08); }
+    .rm-fond svg { width: 20px; height: 20px; }
+    .rm-fond[data-sens="droite"] .fond-d, .rm-fond[data-sens="gauche"] .fond-g { visibility: hidden; }
+    .rm-fond[data-sens="gauche"] { justify-content: flex-end; }
+    .rm.sel .rm-glisse { background: var(--accent-fond); }
     .rm .ico .rond svg { width: 19px; height: 19px; }
     .rm-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .rm-nom { display: flex; align-items: baseline; gap: 6px; font-weight: 600; white-space: nowrap; overflow: hidden; }
@@ -754,8 +769,11 @@
     .feuille-b { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; flex-direction: column;
                  max-height: calc(100dvh - 40px - env(safe-area-inset-top)); background: var(--surface);
                  border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .18);
-                 transform: translateY(100%); transition: transform .22s ease-out; }
+                 transform: translateY(100%); }
     .feuille-b.ouverte { transform: none; }
+    /* La poignée et le titre se tirent vers le bas pour fermer */
+    .f-poignee, .f-tete { touch-action: none; cursor: grab; }
+    .f-poignee { margin: 0 auto; padding: 8px 40px 4px; box-sizing: content-box; background-clip: content-box; }
     @media (prefers-reduced-motion: reduce) { .feuille-b { transition: none; } }
     .f-poignee { width: 38px; height: 5px; border-radius: 3px; background: var(--trait-fort); margin: 8px auto 2px; flex: none; }
     .f-tete { display: flex; align-items: center; padding: 4px 8px 4px 16px; flex: none; }
@@ -907,6 +925,78 @@
     #seg-compte { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
     #seg-compte button { white-space: nowrap; font-size: 13px; padding: 0 4px; }
   }
+
+  /* =====================================================================
+     CONTRÔLES FAÇON APPLE (iOS / macOS)
+     - boutons secondaires : remplissage gris discret, sans bordure ; principal : vert plein
+     - champs et menus : remplis, coins arrondis, chevron
+     - options oui/non : commutateurs ; sélection : ronds cochés
+     - segments : rail gris et pastille blanche qui glisse
+     ===================================================================== */
+  :root { --remplir: rgba(118, 118, 128, .12); --remplir-fort: rgba(118, 118, 128, .2); --rayon-c: 10px; }
+  @media (prefers-color-scheme: dark) { :root { --remplir: rgba(118, 118, 128, .24); --remplir-fort: rgba(118, 118, 128, .36); } }
+
+  .btn { height: 32px; padding: 0 14px; border: 0; border-radius: var(--rayon-c); background: var(--remplir);
+         font-weight: 500; color: var(--encre); transition: transform 100ms ease-out, filter 120ms ease-out; }
+  .btn:hover:not(:disabled) { background: var(--remplir-fort); }
+  .btn:active:not(:disabled) { background: var(--remplir-fort); }
+  .btn-p, .btn-p:hover:not(:disabled), .btn-p:active:not(:disabled) { background: var(--accent); color: #fff; font-weight: 600; }
+  .btn-p:hover:not(:disabled) { filter: brightness(1.06); }
+  .btn-danger, .btn-danger:hover:not(:disabled) { background: var(--danger); color: #fff; }
+  .btn:disabled { opacity: .45; }
+  @media (prefers-color-scheme: dark) { .btn-p, .btn-p:hover:not(:disabled), .btn-p:active:not(:disabled) { color: #06210f; } }
+
+  input[type=text], input[type=search], input[type=date], input[type=number], select {
+    height: 34px; padding: 0 10px; border: 0; border-radius: var(--rayon-c); background: var(--remplir); color: var(--encre); }
+  input[type=text]:focus-visible, input[type=search]:focus-visible, input[type=date]:focus-visible,
+  input[type=number]:focus-visible, select:focus-visible, .dlg-champ:focus-visible {
+    outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); background: var(--surface); }
+  select { -webkit-appearance: none; appearance: none; padding-right: 30px; cursor: pointer;
+           background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a8e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5'/%3E%3Cpath d='m7 9 5-5 5 5'/%3E%3C/svg%3E");
+           background-repeat: no-repeat; background-position: right 9px center; background-size: 13px; }
+  .dlg-champ { border: 0; background: var(--remplir); border-radius: var(--rayon-c); }
+
+  /* Commutateur (options oui / non) */
+  input[type=checkbox].bascule { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 42px; height: 26px;
+    margin: 0; border-radius: 13px; background: var(--remplir-fort); cursor: pointer; transition: background-color 200ms ease; }
+  input[type=checkbox].bascule::before { content: ""; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .18), 0 0 1px rgba(0, 0, 0, .2); transition: transform 240ms cubic-bezier(.3, 1.3, .5, 1); }
+  input[type=checkbox].bascule:checked { background: var(--accent); }
+  input[type=checkbox].bascule:checked::before { transform: translateX(16px); }
+  input[type=checkbox].bascule:active::before { width: 26px; }
+  input[type=checkbox].bascule:checked:active::before { transform: translateX(12px); }
+  label.case:has(.bascule) { gap: 10px; }
+
+  /* Sélection : ronds cochés, comme dans Mail ou Photos */
+  input[type=checkbox].sel-case { -webkit-appearance: none; appearance: none; flex: none; width: 22px; height: 22px; margin: 0;
+    border-radius: 50%; border: 1.5px solid var(--trait-fort); background: var(--surface); cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease; }
+  input[type=checkbox].sel-case:checked { border-color: var(--accent); background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  input[type=checkbox].sel-case:indeterminate { border-color: var(--accent); background: var(--accent)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E") center / 13px no-repeat; }
+  .r:hover .ico .sel-case, .r.sel .ico .sel-case, body.sel-actif .r .ico .sel-case { width: 22px; height: 22px; inset: 5px; }
+
+  /* Segments : rail gris, pastille blanche (le choix actif) */
+  .seg { position: relative; display: inline-flex; padding: 2px; gap: 0; border: 0; border-radius: 9px; background: var(--remplir); overflow: visible; }
+  .seg button { position: relative; z-index: 1; height: 28px; padding: 0 14px; border: 0; border-radius: 7px; background: none;
+                color: var(--encre); font-weight: 500; transition: color 150ms ease; }
+  .seg button + button { border-left: 0; }
+  .seg button[aria-pressed=true] { background: none; color: var(--encre); font-weight: 600; }
+  .seg .seg-pastille { position: absolute; top: 2px; bottom: 2px; left: 0; z-index: 0; border-radius: 7px; background: var(--surface);
+                       box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04), 0 0 0 .5px rgba(0, 0, 0, .04);
+                       transition: transform 260ms cubic-bezier(.3, 1.1, .5, 1), width 260ms cubic-bezier(.3, 1.1, .5, 1); }
+  @media (prefers-color-scheme: dark) { .seg .seg-pastille { background: #636366; } }
+  @media (prefers-reduced-motion: reduce) { .seg .seg-pastille, input[type=checkbox].bascule::before { transition: none; } }
+
+  @media (max-width: 760px) {
+    .btn { height: 44px; border-radius: 12px; }
+    input[type=text], input[type=search], input[type=date], input[type=number], select { height: 44px; border-radius: 12px; }
+    .seg { border-radius: 10px; }
+    .seg button { height: 34px; border-radius: 8px; }
+    .seg .seg-pastille { border-radius: 8px; }
+    #o-liste .sel-td .sel-case { width: 24px; height: 24px; }
+    #an-nb { min-width: 150px; }
+  }
 </style>
 </head>
 <body>
@@ -965,7 +1055,7 @@
       <h1>À traiter</h1><span class="doux" id="inbox-nb"></span>
       <button type="button" class="btn btn-p btn-tout" id="valider-sugg" data-ico="check-check" hidden></button>
       <button type="button" class="btn-sel" data-vue="inbox">Sélectionner</button>
-      <div class="droite-t"><label class="case sel-tout-l"><input type="checkbox" id="sel-tout-inbox"> Tout sélectionner</label><label class="case"><input type="checkbox" id="regrouper" checked> Regrouper les libellés similaires</label></div>
+      <div class="droite-t"><label class="case sel-tout-l"><input type="checkbox" class="sel-case" id="sel-tout-inbox"> Tout sélectionner</label><label class="case"><input type="checkbox" class="bascule" id="regrouper" checked> Regrouper les libellés similaires</label></div>
     </header>
     <div id="inbox"></div>
     <div class="clavier" id="clavier">
@@ -3627,7 +3717,7 @@ function afficherCategories() {
     c.sous.forEach((s) => {
       const n = nbUtilisations(s.id);
       const l = el("div", "sous-l");
-      const caseInterne = el("input");
+      const caseInterne = el("input", "bascule");
       caseInterne.type = "checkbox";
       caseInterne.checked = !!s.interne;
       caseInterne.addEventListener("change", () => {
@@ -3852,6 +3942,103 @@ const requeteMobile = window.matchMedia("(max-width: 760px)");
 const estMobile = () => requeteMobile.matches;
 requeteMobile.addEventListener("change", () => { fermerFeuille(); fermerPop(); afficherInbox(); majSelection(); });
 
+/* ----- Mouvements physiques : ressorts et élan (d'après « Designing Fluid Interfaces », Apple) -----
+   Un ressort part toujours de la position ACTUELLE et peut être interrompu à tout moment :
+   un nouveau geste reprend l'élément là où il est. Paramètres à la façon d'Apple :
+   « reponse » (rapidité, en secondes) et « amorti » (1 = sans rebond, 0,8 = léger rebond). */
+const mouvementReduit = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ressorts = new WeakMap();   // élément -> animation en cours (pour pouvoir l'interrompre)
+function ressort(elt, depart, cible, appliquer, { vitesse = 0, reponse = 0.35, amorti = 1 } = {}) {
+  const jeton = {};
+  ressorts.set(elt, jeton);
+  if (mouvementReduit()) { appliquer(cible); return Promise.resolve(); }
+  const k = Math.pow((2 * Math.PI) / reponse, 2), c = (4 * Math.PI * amorti) / reponse;
+  let x = depart, v = vitesse, avant = performance.now();
+  return new Promise((fini) => {
+    const pas = (t) => {
+      if (ressorts.get(elt) !== jeton) return fini();          // interrompu par un nouveau geste
+      const dt = Math.min(0.032, (t - avant) / 1000);
+      avant = t;
+      v += (-k * (x - cible) - c * v) * dt;
+      x += v * dt;
+      if (Math.abs(x - cible) < 0.5 && Math.abs(v) < 8) { appliquer(cible); ressorts.delete(elt); return fini(); }
+      appliquer(x);
+      requestAnimationFrame(pas);
+    };
+    requestAnimationFrame(pas);
+  });
+}
+const arreterRessort = (elt) => ressorts.delete(elt);
+// Où l'élan emmènerait l'élément (même calcul que le défilement d'iOS)
+// 0,998 = élan long (défilement) ; 0,99 = élan court, pour les lignes et les panneaux
+const projeter = (vitesse, decel = 0.99) => ((vitesse / 1000) * decel) / (1 - decel);
+// Résistance progressive au-delà d'une limite (au lieu d'un arrêt net)
+const elastique = (depasse, dimension, cst = 0.55) => (depasse * dimension * cst) / (dimension + cst * Math.abs(depasse));
+// Vitesse en px/s à partir des derniers points du geste
+function suiviVitesse() {
+  const pts = [];
+  return {
+    ajouter(v) { const t = performance.now(); pts.push([t, v]); while (pts.length > 2 && t - pts[0][0] > 100) pts.shift(); },
+    vitesse() { if (pts.length < 2) return 0; const [t0, v0] = pts[0], [t1, v1] = pts[pts.length - 1]; return t1 > t0 ? ((v1 - v0) / (t1 - t0)) * 1000 : 0; },
+  };
+}
+
+// ----- Glisser une ligne de « À traiter » (iPhone) -----
+// À droite : valider la suggestion. À gauche : ouvrir la fiche pour choisir la catégorie.
+// La ligne suit le doigt exactement ; au lâcher, l'élan décide (un petit coup rapide suffit).
+function rendreGlissable(r, couche, fond, { aDroite, aGauche }) {
+  let x0 = 0, y0 = 0, dx = 0, sens = "", id = null, suivi = null, bloquerClic = false, largeur = 1;
+  const poser = (x) => {
+    couche.style.transform = x ? "translateX(" + x + "px)" : "";
+    const p = Math.min(1, Math.abs(x) / (largeur * 0.35));
+    fond.style.setProperty("--p", p.toFixed(3));
+    fond.dataset.sens = x > 0 ? "droite" : x < 0 ? "gauche" : "";
+    fond.classList.toggle("pret", p >= 1);
+  };
+  const courant = () => { const m = /translateX\((-?[\d.]+)px\)/.exec(couche.style.transform); return m ? +m[1] : 0; };
+  couche.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" || modeSel) return;
+    arreterRessort(couche);                       // on rattrape la ligne là où elle est
+    id = e.pointerId; x0 = e.clientX - courant(); y0 = e.clientY; sens = ""; largeur = r.offsetWidth || 1;
+    suivi = suiviVitesse();
+  });
+  couche.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== id) return;
+    const ddx = e.clientX - x0, ddy = e.clientY - y0;
+    if (!sens) {
+      if (Math.abs(ddx) > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.2) { sens = "h"; try { couche.setPointerCapture(id); } catch { /* sans conséquence */ } }
+      else if (Math.abs(ddy) > 10) { id = null; return; }    // c'est un défilement : on laisse faire
+      else return;
+    }
+    e.preventDefault();
+    dx = ddx;
+    if (dx < 0 && !aGauche) dx = elastique(dx, largeur);
+    suivi.ajouter(dx);
+    poser(dx);
+  });
+  const lacher = async (e) => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (sens !== "h") return;
+    bloquerClic = true;
+    setTimeout(() => { bloquerClic = false; }, 350);
+    const v = suivi.vitesse(), fin = dx + projeter(v);
+    if (fin > largeur * 0.35 && aDroite) {
+      if (navigator.vibrate) navigator.vibrate(8);
+      await ressort(couche, dx, largeur, poser, { vitesse: v, reponse: 0.3 });
+      aDroite();
+    } else if (fin < -largeur * 0.35 && aGauche) {
+      ressort(couche, dx, 0, poser, { vitesse: v, reponse: 0.35, amorti: 0.85 });
+      aGauche();
+    } else {
+      ressort(couche, dx, 0, poser, { vitesse: v, reponse: 0.35, amorti: Math.abs(v) > 300 ? 0.8 : 1 });
+    }
+  };
+  couche.addEventListener("pointerup", lacher);
+  couche.addEventListener("pointercancel", lacher);
+  couche.addEventListener("click", (e) => { if (bloquerClic) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+
 // ----- Feuille qui monte du bas de l'écran -----
 let feuilleRetour = null;
 function ouvrirFeuille(titre, corps, pied) {
@@ -3872,11 +4059,51 @@ function ouvrirFeuille(titre, corps, pied) {
   f.hidden = false;
   $("voile").hidden = false;
   document.body.classList.add("bloque");
-  requestAnimationFrame(() => f.classList.add("ouverte"));
+  f.classList.add("ouverte");
+  // Arrivée en ressort, depuis le bas (le même chemin qu'au départ)
+  const hauteur = f.offsetHeight || 400;
+  const poser = (y) => { f.style.transform = y > 0.5 ? "translateY(" + y + "px)" : ""; $("voile").style.opacity = String(Math.max(0, 1 - y / hauteur)); };
+  poser(hauteur);
+  ressort(f, hauteur, 0, poser, { reponse: 0.35 });
+  glisserFeuille(f, tete, poser);
 }
+// Tirer la feuille vers le bas (par la poignée ou le titre) pour la fermer
+function glisserFeuille(f, tete, poser) {
+  const prises = [f.querySelector(".f-poignee"), tete];
+  let id = null, y0 = 0, dy = 0, suivi = null, h = 1;
+  const courant = () => { const m = /translateY\((-?[\d.]+)px\)/.exec(f.style.transform); return m ? +m[1] : 0; };
+  prises.forEach((p) => {
+    p.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;      // le bouton Fermer garde son rôle
+      arreterRessort(f);
+      id = e.pointerId; h = f.offsetHeight || 1; y0 = e.clientY - courant(); dy = courant(); suivi = suiviVitesse();
+      try { p.setPointerCapture(id); } catch { /* sans conséquence */ }
+    });
+    p.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id) return;
+      dy = e.clientY - y0;
+      if (dy < 0) dy = elastique(dy, h);            // vers le haut : résistance
+      suivi.ajouter(dy);
+      poser(dy);
+    });
+    const lacher = (e) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      const v = suivi.vitesse();
+      if (dy + projeter(v) > h * 0.4) ressort(f, dy, h, poser, { vitesse: v, reponse: 0.3 }).then(() => fermerFeuille(true));
+      else ressort(f, dy, 0, poser, { vitesse: v, reponse: 0.35, amorti: 0.85 });
+    };
+    p.addEventListener("pointerup", lacher);
+    p.addEventListener("pointercancel", lacher);
+  });
+}
+
 function fermerFeuille(rendreFocus) {
   const f = $("feuille");
   if (f.hidden) return;
+  arreterRessort(f);
+  f.style.transform = "";
+  $("voile").style.opacity = "";
   f.classList.remove("ouverte");
   f.hidden = true;
   f.replaceChildren();
@@ -3904,6 +4131,7 @@ function ligneMobile(items) {
   const x = indexSous.get(sugg);
   const r = el("div", "rm");
   r.append(caseSelection(items.map((y) => y.t.id), r, "inbox"));
+  const couche = el("div", "rm-glisse");
   const zone = el("button", "rm-zone");
   zone.type = "button";
   const ico = el("span", "ico" + (x ? "" : " ico-vide"));
@@ -3923,7 +4151,8 @@ function ligneMobile(items) {
   zone.append(ico, texte, el("span", "rm-montant num" + (total > 0 ? " pos" : ""), montantTexte(total)));
   zone.setAttribute("aria-label", nomMarchand(t.libelle) + ", " + montantTexte(total) + (x ? ", suggestion " + x.sous.nom : "") + ". Ouvrir la fiche");
   zone.addEventListener("click", () => ficheTransaction(items));
-  r.append(zone);
+  couche.append(zone);
+  r.append(couche);
   // Valider la suggestion d'un geste
   if (x) {
     const ok = el("button", "rm-ok");
@@ -3932,8 +4161,20 @@ function ligneMobile(items) {
     ok.title = "Valider « " + x.sous.nom + " »";
     ok.append(icone("check"));
     ok.addEventListener("click", () => valider(items.map((y) => y.t.id), sugg, null, null, null));
-    r.append(ok);
+    couche.append(ok);
   }
+  // Fond révélé par le glissement
+  const fond = el("div", "rm-fond");
+  fond.setAttribute("aria-hidden", "true");
+  const g = el("span", "fond-g"), d = el("span", "fond-d");
+  g.append(icone("check"), x ? "Valider" : "");
+  d.append("Catégorie", icone("tags"));
+  fond.append(g, d);
+  r.insertBefore(fond, couche);
+  rendreGlissable(r, couche, fond, {
+    aDroite: x ? () => valider(items.map((y) => y.t.id), sugg, null, null, null) : null,
+    aGauche: () => ficheTransaction(items),
+  });
   return r;
 }
 
@@ -5233,7 +5474,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-06.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-06.6";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
@@ -5282,6 +5523,22 @@ $("chercher-maj").addEventListener("click", async () => {
 
 window.addEventListener("popstate", () => ouvrirOnglet(new URL(location.href).searchParams.get("onglet") || "inbox", true));
 
+// Segments : une pastille blanche glisse sous le choix actif (comme sur iPhone et Mac)
+function placerPastilles() {
+  document.querySelectorAll(".seg").forEach((seg) => {
+    let p = seg.querySelector(".seg-pastille");
+    if (!p) { p = el("span", "seg-pastille"); p.setAttribute("aria-hidden", "true"); seg.prepend(p); }
+    const actif = seg.querySelector("button[aria-pressed=true]");
+    if (!actif || !actif.offsetWidth) { p.style.opacity = actif ? "" : "0"; return; }
+    p.style.opacity = "";
+    p.style.width = actif.offsetWidth + "px";
+    p.style.transform = "translateX(" + actif.offsetLeft + "px)";
+  });
+}
+new MutationObserver(() => requestAnimationFrame(placerPastilles))
+  .observe(document.body, { subtree: true, attributes: true, attributeFilter: ["aria-pressed", "hidden"] });
+window.addEventListener("resize", () => requestAnimationFrame(placerPastilles));
+
 // Icônes de la navigation et des petits boutons
 document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset.ico)));
 
@@ -5326,6 +5583,7 @@ document.querySelectorAll("[data-ico]").forEach((b) => b.prepend(icone(b.dataset
     await demarrerAuto();
     const ongletAdresse = new URL(location.href).searchParams.get("onglet");
     ouvrirOnglet(ongletAdresse || "inbox", true);
+    requestAnimationFrame(placerPastilles);
   } catch (err) {
     toast("Le stockage du navigateur n’est pas disponible (navigation privée ?). L’application ne peut pas enregistrer de données.", "erreur");
     $("btn-import").disabled = true;
