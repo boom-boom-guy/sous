@@ -500,7 +500,17 @@
   .flux-barre .reste { flex: 1 1 auto; background: color-mix(in srgb, var(--accent) 24%, transparent); }
   .flux-barre .depasse { background: repeating-linear-gradient(-45deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 55%, transparent) 3px 6px); }
   .flux { position: relative; }
-  .flux-barre > span[data-cat] { cursor: pointer; transition: opacity .15s; }
+  .flux-barre > span[data-cat] { cursor: pointer; transition: opacity .15s, width .6s cubic-bezier(.34,1.25,.64,1); }
+  .flux-barre > span { transition: width .6s cubic-bezier(.34,1.25,.64,1), min-width .6s; }
+  .flux-barre .tranche { position: relative; overflow: hidden; }
+  .flux-barre .tranche > span { position: absolute; top: 0; bottom: 0; }
+  .flux-barre .tranche .fond { left: 0; right: 0; }
+  .flux-barre .tranche .plein { left: 0; transition: width .6s cubic-bezier(.22,1,.36,1); }
+  .flux-barre .tranche .trop { right: 0; box-shadow: inset 2px 0 0 var(--surface); transition: width .6s cubic-bezier(.34,1.4,.64,1); }
+  .flux-barre .tranche .pastille-t { display: none; }
+  .flux-barre .trop-regroupe { background: repeating-linear-gradient(-45deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 35%, var(--surface)) 3px 6px); }
+  .flux-inter { align-self: flex-end; margin: -34px 0 0; font-size: 12.5px; color: var(--doux); }
+  .flux-inter[hidden] { display: none; }
   .flux-barre.survol > span { opacity: .35; }
   .flux-barre.survol > span.actif { opacity: 1; }
   /* Infobulle : top 5 des dépenses de la tranche survolée */
@@ -924,6 +934,8 @@
     /* Budgets, analyse, catégories */
     .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
     .flux-carte .gros { font-size: 28px; }
+    .flux-inter { order: -1; align-self: flex-start; margin: 0 0 -4px; }
+    .flux-titre { order: -2; }
     .flux-calcul summary { min-height: 44px; display: flex; align-items: center; }
     .kpi { padding: 8px 10px; }
     .kpi .lab { font-size: 12px; }
@@ -1137,6 +1149,7 @@
     <!-- Où va ton argent : revenus du mois découpés en dépenses, à venir et reste à vivre -->
     <section class="flux" id="bu-flux" aria-labelledby="flux-titre">
       <h2 class="flux-titre" id="flux-titre"></h2>
+      <label class="case flux-inter"><input type="checkbox" class="bascule" id="flux-montrer" checked> Montrer les dépassements</label>
       <div class="flux-barre" id="flux-barre" role="img"></div>
       <div class="flux-bulle" id="flux-bulle" role="tooltip" hidden></div>
       <div class="flux-pied num" id="flux-pied"></div>
@@ -3497,6 +3510,11 @@ function brancherBulle(barre, mois, A, totaux) {
   }
 }
 
+// Catégories avec budget pour la barre : budget et dépensé (net des remboursements), du plus gros budget au plus petit
+function postesBudget(avec, net) {
+  return avec.map((c) => ({ c, b: B[c.id], v: Math.max(0, -(net.get(c.id) || 0)) })).sort((x, y) => y.b - x.b);
+}
+
 function afficherFlux(mois, enCours, jour, A, avec, N) {
   const { net, recuATraiter, aClasser } = N;
   const recu = [...net.values()].reduce((s, v) => s + Math.max(0, v), 0) + recuATraiter;
@@ -3506,6 +3524,8 @@ function afficherFlux(mois, enCours, jour, A, avec, N) {
 
   // Opérations régulières pas encore passées (seulement pour le mois en cours)
   const reg = enCours ? regulieresAVenir(toutes, mois, mb, estInterne, decalerMois) : { depenses: [], entrees: [] };
+  // Une charge régulière d'une catégorie avec budget est déjà « réservée » par ce budget : on ne la compte pas deux fois
+  reg.depenses = reg.depenses.filter((x) => !(B[indexSous.get(x.categorie)?.cat.id] > 0));
   const aVenir = reg.depenses.reduce((s, x) => s + x.montant, 0);
   // Entrées encore attendues : pour une catégorie avec un montant prévu, ce qui manque pour l'atteindre
   // (moins les entrées pas encore classées, sûrement les mêmes) ; sinon, les entrées régulières pas encore arrivées.
@@ -3514,84 +3534,141 @@ function afficherFlux(mois, enCours, jour, A, avec, N) {
   reg.entrees = reg.entrees.filter((x) => !prevues.some((c) => c.id === indexSous.get(x.categorie)?.cat.id));
   const attendu = manque + reg.entrees.reduce((s, x) => s + x.montant, 0);
   const entrees = recu + attendu;
-  const reste = entrees - depense - aVenir;
+  // Ce que prend chaque catégorie avec budget : son budget, ou plus si elle le dépasse
+  const avecB = postesBudget(avec, net);
+  const dansBudgets = avecB.reduce((s, p) => s + Math.max(0, p.b - p.v), 0);
+  const tropTotal = avecB.reduce((s, p) => s + Math.max(0, p.v - p.b), 0);
+  const sansB = postes.filter((p) => !(B[p.c.id] > 0));
+  const depSans = sansB.reduce((s, p) => s + p.v, 0);
+  // Reste à vivre prévu = ce qui reste une fois tous les budgets tenus (ou dépassés), le reste dépensé et l'à venir
+  const reste = entrees - avecB.reduce((s, p) => s + Math.max(p.b, p.v), 0) - depSans - aClasser - aVenir;
+  const disponible = reste + dansBudgets;   // ce que tu peux encore dépenser au total, budgets compris
   const nomMois = nomPeriode(mois, "mois", true);
 
   $("flux-titre").textContent = (enCours ? "Où vont tes " : "Où sont allés tes ") + euros0(entrees) + " de " + nomMois;
 
-  // La barre : chaque catégorie de dépense, puis l'à venir hachuré, puis le reste en vert (ou le dépassement)
-  const base = Math.max(entrees, depense + aVenir, 1);
+  // La barre (piste A) : chaque catégorie avec budget occupe la place de son budget dès le 1er du mois,
+  // clair = pas encore dépensé, plein = dépensé, hachuré = au-delà. Puis les dépenses sans budget,
+  // l'à classer, l'à venir, et le reste à vivre prévu en vert.
+  const base = Math.max(entrees, entrees - reste, 1);
   const barre = $("flux-barre");
-  const morceau = (classe, v, titre, couleur, idCat) => {
+  const pc = (v) => (v / base * 100).toFixed(2) + "%";
+  const nouveauMois = barre.dataset.mois !== mois;   // l'animation d'entrée seulement quand on change de mois
+  barre.dataset.mois = mois;
+  const morceaux = [];
+  avecB.forEach((p) => {
+    const m = el("span", "tranche");
+    m.dataset.cat = p.c.id;
+    m.dataset.b = p.b; m.dataset.v = p.v;
+    const fond = el("span", "fond"), plein = el("span", "plein"), trop = el("span", "trop");
+    fond.style.background = "color-mix(in srgb, " + p.c.couleur + " 26%, var(--surface))";
+    plein.style.background = p.c.couleur;
+    trop.style.background = "repeating-linear-gradient(-45deg, " + p.c.couleur + " 0 3px, color-mix(in srgb, " + p.c.couleur + " 35%, var(--surface)) 3px 6px)";
+    m.append(fond, plein, trop);
+    if (p.v > p.b) { const pa = el("span", "pastille-t num", "+" + euros0(p.v - p.b)); m.append(pa); }
+    morceaux.push(m);
+  });
+  const grands = sansB.filter((p) => p.v / base >= 0.015), petits = sansB.filter((p) => p.v / base < 0.015);
+  const simple = (classe, v, titre, couleur, idCat) => {
     const m = el("span", classe);
     if (idCat) m.dataset.cat = idCat; else m.title = titre;
-    m.style.width = (v / base * 100).toFixed(2) + "%";
+    m.style.width = pc(v);
     if (couleur) m.style.background = couleur;
-    // Part au-delà du budget de la catégorie : hachurée dans sa couleur, après un fin trait blanc
-    const budget = idCat ? B[idCat] : 0;
-    if (budget > 0 && v > budget) {
-      const x = (budget / v * 100).toFixed(1);
-      const pale = "color-mix(in srgb, " + couleur + " 30%, var(--surface))";
-      m.style.background = "linear-gradient(90deg, " + couleur + " 0 " + x + "%, var(--surface) " + x + "% calc(" + x + "% + 2px), transparent calc(" + x + "% + 2px)), " +
-        "repeating-linear-gradient(-45deg, " + couleur + " 0 3px, " + pale + " 3px 6px)";
-      m.classList.add("hors-budget");
-    }
     return m;
   };
-  const grands = postes.filter((p) => p.v / base >= 0.015), petits = postes.filter((p) => p.v / base < 0.015);
-  const morceaux = grands.map((p) => morceau("", p.v, p.c.nom + " : " + euros0(p.v), p.c.couleur, p.c.id));
+  grands.forEach((p) => morceaux.push(simple("", p.v, p.c.nom, p.c.couleur, p.c.id)));
   const vPetits = petits.reduce((s, p) => s + p.v, 0);
-  if (vPetits) morceaux.push(morceau("", vPetits, "Autres : " + euros0(vPetits), "var(--pale)"));
-  if (aClasser) morceaux.push(morceau("aclasser", aClasser, "À classer : " + euros0(aClasser)));
-  if (aVenir) morceaux.push(morceau("avenir", aVenir, "À venir : " + euros0(aVenir)));
-  if (reste > 0) { const r = el("span", "reste"); r.title = "Reste à vivre : " + euros0(reste); morceaux.push(r); }
+  if (vPetits) morceaux.push(simple("", vPetits, "Autres sans budget : " + euros0(vPetits), "var(--pale)"));
+  if (aClasser) morceaux.push(simple("aclasser", aClasser, "À classer : " + euros0(aClasser)));
+  if (aVenir) morceaux.push(simple("avenir", aVenir, "À venir : " + euros0(aVenir)));
+  const regroupe = simple("trop-regroupe", 0, "Dépassements des budgets : " + euros0(tropTotal));
+  morceaux.push(regroupe);
+  if (reste > 0) { const r = el("span", "reste"); r.title = "Reste à vivre prévu : " + euros0(reste); morceaux.push(r); }
   barre.replaceChildren(...morceaux);
+
+  // Largeurs : appliquées à part, pour que l'interrupteur « dépassements » anime au lieu de redessiner
+  const montrer = etatBudget.montrerTrop !== false;
+  const appliquer = () => {
+    const vis = etatBudget.montrerTrop !== false;
+    barre.querySelectorAll(".tranche").forEach((m) => {
+      const b = +m.dataset.b, v = +m.dataset.v, over = vis && v > b, large = over ? v : b;
+      m.style.width = pc(large);
+      m.children[1].style.width = (Math.min(v, b) / large * 100).toFixed(2) + "%";
+      m.children[2].style.width = over ? ((v - b) / large * 100).toFixed(2) + "%" : "0%";
+      m.classList.toggle("depasse", v > b);
+    });
+    regroupe.style.width = !vis && tropTotal ? pc(tropTotal) : "0%";
+    regroupe.style.minWidth = !vis && tropTotal ? "" : "0";
+  };
+  if (nouveauMois && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    barre.querySelectorAll(".tranche").forEach((m) => { m.style.width = pc(+m.dataset.b); });
+    requestAnimationFrame(() => requestAnimationFrame(appliquer));
+  } else appliquer();
+  etatBudget.appliquerTrop = appliquer;
+  $("flux-montrer").checked = montrer;
+  $("flux-montrer").closest("label").hidden = !tropTotal;
+
   brancherBulle(barre, mois, A, Object.fromEntries(postes.map((p) => [p.c.id, p.v])));
   barre.setAttribute("aria-label", "Entrées " + euros0(entrees) + ", dépensé " + euros0(depense) +
-    (aVenir ? ", à venir " + euros0(aVenir) : "") + (reste >= 0 ? ", reste " + euros0(reste) : ", dépassement " + euros0(-reste)));
+    (dansBudgets ? ", encore " + euros0(dansBudgets) + " dans les budgets" : "") +
+    (tropTotal ? ", " + euros0(tropTotal) + " au-delà des budgets" : "") +
+    (reste >= 0 ? ", reste à vivre prévu " + euros0(reste) : ", manque " + euros0(-reste)));
 
   // Sous la barre
   const pied = $("flux-pied");
   pied.replaceChildren(el("span", "", "Dépensé " + euros0(depense)));
+  if (dansBudgets && enCours) pied.append(el("span", "", "Encore dans les budgets " + euros0(dansBudgets)));
+  if (tropTotal) pied.append(el("span", "neg", "Au-delà des budgets " + euros0(tropTotal)));
   if (aVenir) pied.append(el("span", "", "À venir " + euros0(aVenir)));
-  const b = el("b", reste < 0 ? "neg" : "", (reste < 0 ? "Dépassement " : enCours ? "Reste à vivre " : "Il t’est resté ") + euros0(Math.abs(reste)));
+  // Mois passé : ce qui est resté pour de vrai, budgets non dépensés compris
+  const chiffre = enCours ? reste : disponible;
+  const bR = el("b", chiffre < 0 ? "neg" : "", (chiffre < 0 ? "Manque " : enCours ? "Reste à vivre prévu " : "Il t’est resté ") + euros0(Math.abs(chiffre)));
   const sp = el("span");
-  sp.append(b);
+  sp.append(bR);
   pied.append(sp);
 
-  // La carte : par jour (mois en cours) ou bilan (mois passé), et ce qui reste dans les budgets
+  // La carte : par jour (mois en cours) ou bilan (mois passé)
   const joursRestants = enCours ? A.n - 1 - jour : 0;
   const carte = $("flux-carte");
   const gauche = el("div");
-  if (enCours && joursRestants > 0 && reste > 0) {
-    const g = el("div", "gros num", euros0(Math.floor(reste / joursRestants)));
+  const total = disponible;
+  if (enCours && joursRestants > 0 && total > 0) {
+    const g = el("div", "gros num", euros0(Math.floor(total / joursRestants)));
     g.append(el("small", "", " / jour"));
     gauche.append(el("div", "lab", "Tu peux encore dépenser"), g,
       el("div", "lab", "pendant " + joursRestants + " jour" + (joursRestants > 1 ? "s" : "")));
   } else {
-    gauche.append(el("div", "lab", reste < 0 ? "Dépenses au-delà des entrées" : enCours ? "Reste à vivre" : "Il t’est resté"),
-      el("div", "gros num" + (reste < 0 ? " neg" : ""), euros0(Math.abs(reste))));
+    gauche.append(el("div", "lab", total < 0 ? "Dépenses au-delà des entrées" : enCours ? "Tu peux encore dépenser" : "Il t’est resté"),
+      el("div", "gros num" + (total < 0 ? " neg" : ""), euros0(Math.abs(total))));
   }
   const cote = el("div", "cote");
-  const dansBudgets = avec.reduce((s, c) => s + Math.max(0, B[c.id] - A.total(c.id)), 0);
-  const depassees = avec.filter((c) => A.total(c.id) > B[c.id]);
+  const depassees = avecB.filter((p) => p.v > p.b);
   if (avec.length) {
     const l1 = el("div");
-    l1.append(document.createTextNode(enCours ? "dont " : ""), el("b", "num", euros0(dansBudgets)),
-      document.createTextNode(enCours ? " encore dans tes budgets" : " non dépensés dans tes budgets"));
-    cote.append(l1);
-    if (depassees.length) {
-      const trop = depassees.reduce((s, c) => s + A.total(c.id) - B[c.id], 0);
-      cote.append(el("div", "neg", depassees.length + " budget" + (depassees.length > 1 ? "s" : "") + " dépassé" +
-        (depassees.length > 1 ? "s" : "") + " (+" + euros0(trop) + ")"));
+    if (enCours) {
+      l1.append(el("b", "num", euros0(dansBudgets)), document.createTextNode(" dans tes budgets"));
+      const l2 = el("div");
+      l2.append(el("b", "num", euros0(Math.max(0, reste))), document.createTextNode(" hors budgets"));
+      cote.append(l1, l2);
+    } else {
+      l1.append(el("b", "num", euros0(dansBudgets)), document.createTextNode(" non dépensés dans tes budgets"));
+      cote.append(l1);
     }
+    if (depassees.length) cote.append(el("div", "neg", depassees.length + " budget" + (depassees.length > 1 ? "s" : "") + " dépassé" +
+      (depassees.length > 1 ? "s" : "") + " (+" + euros0(tropTotal) + ")"));
   }
   carte.replaceChildren(gauche, cote);
 
-  // Légende des couleurs de la barre
-  const items = grands.map((p) => ({ nom: p.c.nom + " " + euros0(p.v), couleur: p.c.couleur }));
-  if (vPetits) items.push({ nom: "Autres " + euros0(vPetits), couleur: "var(--pale)" });
+  // Légende : ce que veulent dire les remplissages, puis les couleurs des catégories sans budget
+  const coul = avecB[0]?.c.couleur || "var(--accent)";
+  const items = [];
+  if (avecB.length) items.push({ nom: "dépensé", couleur: coul }, { nom: "budget pas encore dépensé", couleur: "color-mix(in srgb, " + coul + " 26%, var(--surface))" });
+  if (tropTotal) items.push({ nom: "au-delà du budget", couleur: "repeating-linear-gradient(-45deg, " + coul + " 0 2px, transparent 2px 4px)" });
+  grands.forEach((p) => items.push({ nom: p.c.nom + " (sans budget) " + euros0(p.v), couleur: p.c.couleur }));
+  if (vPetits) items.push({ nom: "Autres sans budget " + euros0(vPetits), couleur: "var(--pale)" });
   if (aClasser) items.push({ nom: "À classer " + euros0(aClasser), couleur: "#c9c9c4" });
+  if (aVenir) items.push({ nom: "À venir " + euros0(aVenir), couleur: "repeating-linear-gradient(-45deg, var(--pale) 0 2px, transparent 2px 4px)" });
+  if (reste > 0) items.push({ nom: "reste à vivre prévu", couleur: "color-mix(in srgb, var(--accent) 24%, transparent)" });
   legende($("flux-leg"), items);
 
   // Le détail du calcul, pour pouvoir vérifier
@@ -3602,11 +3679,14 @@ function afficherFlux(mois, enCours, jour, A, avec, N) {
   if (manque) d.append(el("p", "", "Entrées prévues pas encore arrivées : " + euros0(manque) + " (montants fixés dans « Entrées d’argent »)."));
   if (reg.entrees.length) d.append(el("p", "", "Entrées habituelles pas encore arrivées : " + euros0(attendu - manque)), liste(reg.entrees));
   d.append(el("p", "", "Dépenses déjà passées : " + euros0(depense) + "."));
+  if (avec.length) d.append(el("p", "", "Budgets : chaque catégorie avec budget compte pour son budget (" + euros0(dansBudgets) +
+    " encore à dépenser" + (tropTotal ? ", " + euros0(tropTotal) + " de dépassements" : "") + "). Le reste à vivre prévu (" + euros0(reste) +
+    ") est ce qui reste une fois tous les budgets tenus."));
   if (aClasser || recuATraiter) d.append(el("p", "", "Dont transactions encore à traiter : " + euros0(aClasser) + " de dépenses" +
     (recuATraiter ? " et " + euros0(recuATraiter) + " d’entrées" : "") + ". Elles comptent ici (l’argent est déjà parti), " +
     "mais pas dans les budgets tant qu’elles ne sont pas classées. Un virement vers ton livret compte comme une dépense tant qu’il n’est pas classé « Épargne »."));
   if (reg.depenses.length) d.append(el("p", "", "Dépenses habituelles pas encore passées : " + euros0(aVenir) +
-    " (vues les deux mois précédents, pas encore ce mois-ci)"), liste(reg.depenses));
+    " (vues les deux mois précédents, pas encore ce mois-ci, hors catégories avec budget, déjà réservées par leur budget)"), liste(reg.depenses));
 }
 
 function afficherBudgets() {
@@ -3677,6 +3757,10 @@ function afficherBudgets() {
   courbe($("bu-g-total"), { actuel: actuelT, precedent: precT, budget: totalB, couleur: "var(--encre)", jour, debut: A.debut, grand: true });
   aDessiner.forEach((f) => f());
 }
+$("flux-montrer").addEventListener("change", () => {
+  etatBudget.montrerTrop = $("flux-montrer").checked;
+  if (etatBudget.appliquerTrop) etatBudget.appliquerTrop();
+});
 $("bu-prec").addEventListener("click", () => { etatBudget.mois = decalerMois(etatBudget.mois || moisCourant(), -1); afficherBudgets(); });
 $("bu-suiv").addEventListener("click", () => {
   const m = decalerMois(etatBudget.mois || moisCourant(), 1);
@@ -5961,7 +6045,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-26.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-26.5";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
