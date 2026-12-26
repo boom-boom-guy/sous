@@ -438,7 +438,7 @@
   .tete h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
   .droite-t { margin-left: auto; display: flex; align-items: center; gap: 12px; }
   .bloc { border-radius: var(--rayon); }
-  #inbox, #bu-liste, #bu-sans { background: none; border: 0; }
+  #inbox, #bu-liste, #bu-sans, #bu-rev { background: none; border: 0; }
 
   /* Inbox */
   .jour { padding: 16px 0 6px; font-size: 12px; font-weight: 600; color: var(--doux); }
@@ -1111,6 +1111,9 @@
       <details class="flux-calcul" id="flux-calcul"><summary>Comment c’est calculé</summary><div id="flux-detail"></div></details>
     </section>
     <p class="aide" id="bu-note"></p>
+    <h2 class="titre-s" id="bu-rev-titre">Entrées d’argent</h2>
+    <div id="bu-rev"></div>
+    <h2 class="titre-s">Dépenses</h2>
     <div class="bu-total">
       <div class="carte-tete"><h3>Dépenses cumulées des catégories avec budget</h3><div class="legende" id="bu-leg-total"></div></div>
       <div id="bu-g-total"></div>
@@ -1959,8 +1962,15 @@ function construireClasseur(transactions, categories, debutInbox, budgets = {}, 
     ["Synthèse mensuelle", feuilleXML(t2, [20, 30, ...mois.map(() => 12), 13])],
     ["Catégories", feuilleXML(t3, [22, 30, 18, 10, 18, 20, 16, 22])],
     ["Paramètres", feuilleXML(t4, [22, 22])],
-    ["Budgets", feuilleXML([titres(["Catégorie", "Budget mensuel"]),
-      ...categories.filter((c) => budgets[c.id] > 0).map((c) => [txt(c.nom), eu(budgets[c.id])])], [26, 16])],
+    ["Budgets", (() => {
+      // Colonne « Budget mensuel » = montants de base, puis une colonne par mois réglé (ex. 2027-01)
+      const moisB = Object.keys(budgets.parMois || {}).sort();
+      const val = (id, m) => (m ? (budgets.parMois[m] || {})[id] : (budgets[id])) || 0;
+      const lignes = categories.filter((c) => val(c.id) > 0 || moisB.some((m) => val(c.id, m) > 0))
+        .map((c) => [txt(c.nom), val(c.id) ? eu(val(c.id)) : txt(""), ...moisB.map((m) => (val(c.id, m) ? eu(val(c.id, m)) : txt("")))]);
+      // Un mois réglé sans aucun budget doit quand même exister : ligne repère
+      return feuilleXML([titres(["Catégorie", "Budget mensuel", ...moisB]), ...lignes], [26, 16, ...moisB.map(() => 12)]);
+    })()],
   ];
   const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
   const ENTETE = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
@@ -2218,12 +2228,17 @@ function analyserClasseur(feuilles) {
   if (fb) {
     budgets = {};
     const hb = colonnes(fb[0]);
+    const enCentimes = (v) => (typeof v === "number" ? Math.round(v * 100) : (texte(v) ? versCentimes(v) : 0));
+    // Colonnes « AAAA-MM » : budgets réglés mois par mois
+    const colsMois = (fb[0] || []).map((t, i) => [texte(t).trim(), i]).filter(([t]) => /^\d{4}-\d{2}$/.test(t));
+    if (colsMois.length) { budgets.parMois = {}; colsMois.forEach(([m]) => { budgets.parMois[m] = {}; }); }
     fb.slice(1).forEach((l) => {
       if (!l) return;
       const c = categories.find((x) => simplifier(x.nom) === simplifier(texte(l[hb.get("categorie")])));
-      const v = l[hb.get("budget mensuel")];
-      const centimes = typeof v === "number" ? Math.round(v * 100) : (texte(v) ? versCentimes(v) : 0);
-      if (c && centimes > 0) budgets[c.id] = centimes;
+      if (!c) return;
+      const centimes = enCentimes(l[hb.get("budget mensuel")]);
+      if (centimes > 0) budgets[c.id] = centimes;
+      colsMois.forEach(([m, i]) => { const v = enCentimes(l[i]); if (v > 0) budgets.parMois[m][c.id] = v; });
     });
   }
   const horodatages = {};
@@ -2240,6 +2255,29 @@ function analyserClasseur(feuilles) {
     if (budgets && "interne" in budgets) delete budgets.interne;
   }
   return { transactions, categories, debutInbox, budgets, jourBascule, horodatages };
+}
+
+// ----- Budgets mois par mois -----
+// budgets = { idCatégorie: centimes, …, parMois: { "AAAA-MM": { idCatégorie: centimes } } }
+// Les clés simples sont les montants « de base » (anciennes versions). Un mois prend les montants
+// du dernier mois réglé avant lui (ou lui-même), sinon ceux de base : d'un mois sur l'autre,
+// on reprend donc les montants du mois précédent. Modifier un budget en janvier ne change ni
+// décembre ni les mois passés, mais vaut pour février, mars… tant qu'ils n'ont pas été modifiés.
+function budgetsDuMois(budgets, mois) {
+  const pm = (budgets && budgets.parMois) || {};
+  const cle = Object.keys(pm).filter((k) => k <= mois).sort().pop();
+  if (cle) return { ...pm[cle] };
+  const base = {};
+  Object.entries(budgets || {}).forEach(([k, v]) => { if (k !== "parMois" && v > 0) base[k] = v; });
+  return base;
+}
+// Nouveau réglage après avoir fixé le budget d'une catégorie à partir d'un mois (0 = supprimé)
+function fixerBudget(budgets, mois, id, centimes) {
+  const res = { ...budgets, parMois: { ...((budgets && budgets.parMois) || {}) } };
+  const m = budgetsDuMois(budgets, mois);
+  if (centimes > 0) m[id] = centimes; else delete m[id];
+  res.parMois[mois] = m;
+  return res;
 }
 
 // ----- Opérations régulières pas encore passées ce mois-ci (pour le « reste à vivre ») -----
@@ -3087,7 +3125,8 @@ async function valider(ids, sousId, note, ancre, moisChoisi) {
    Un montant mensuel par catégorie principale, identique chaque mois,
    calculé sur les mois budgétaires (jour de bascule).
    ===================================================================== */
-let budgets = {};                    // id de catégorie -> centimes par mois
+let budgets = {};                    // réglage brut : voir budgetsDuMois (montants de base + parMois)
+let B = {};                          // budgets du mois affiché dans l'onglet Budgets : id de catégorie -> centimes
 let jourBascule = 25;
 const etatBudget = { mois: "", ouverts: new Set() };   // mois affiché ("" = en cours), catégories dépliées
 const BUDGETS_DEMO = { logement: 110000, alimentation: 65000, transport: 25000, loisirs: 20000, achats: 25000, abonnements: 4000, sante: 8000 };
@@ -3173,7 +3212,8 @@ function courbe(zone, { actuel, precedent, budget, couleur, jour, debut, grand }
 function champBudget(c, valeur, proposition) {
   const b = el("button", "lien num montant-b", valeur ? euros0(valeur) : "Définir");
   b.type = "button";
-  b.title = valeur ? "Modifier le budget" : "Définir un budget mensuel";
+  b.title = estEntree(c) ? (valeur ? "Modifier le montant prévu" : "Indiquer combien tu attends chaque mois")
+    : valeur ? "Modifier le budget" : "Définir un budget mensuel";
   b.addEventListener("click", () => {
     const champ = el("input", "champ-b num");
     champ.type = "number";
@@ -3181,16 +3221,19 @@ function champBudget(c, valeur, proposition) {
     champ.step = "10";
     champ.inputMode = "decimal";
     champ.value = valeur ? String(Math.round(valeur / 100)) : proposition ? String(Math.ceil(proposition / 1000) * 10) : "";
-    champ.setAttribute("aria-label", "Budget mensuel de " + c.nom + " en euros");
+    champ.setAttribute("aria-label", (estEntree(c) ? "Entrée prévue chaque mois pour " : "Budget mensuel de ") + c.nom + " en euros");
     let fini = false;
     const terminer = async (garder) => {
       if (fini) return;
       fini = true;
       if (garder) {
         const v = Math.round(parseFloat(String(champ.value).replace(",", ".")) * 100);
-        if (v > 0) budgets[c.id] = v; else delete budgets[c.id];
+        const mois = etatBudget.mois || moisCourant();
+        budgets = fixerBudget(budgets, mois, c.id, v > 0 ? v : 0);
         await ecrireReglage("budgets", budgets);
-        toast(v > 0 ? "Budget « " + c.nom + " » : " + euros0(v) + " par mois" : "Budget « " + c.nom + " » supprimé");
+        const aPartir = "à partir de " + nomPeriode(mois, "mois", true);
+        toast(v > 0 ? (estEntree(c) ? "Entrée prévue « " : "Budget « ") + c.nom + " » : " + euros0(v) + " " + aPartir
+          : "« " + c.nom + " » sans montant " + aPartir);
       }
       afficherBudgets();
     };
@@ -3212,7 +3255,7 @@ function legendeCourbe(zone, couleur, nomMois, nomPrec) {
 }
 
 function ligneBudget(c, A, P, jour, rythme, noms, aDessiner) {
-  const depense = A.total(c.id), budget = budgets[c.id], part = depense / budget;
+  const depense = A.total(c.id), budget = B[c.id], part = depense / budget;
   const actuel = A.serie(c.id), precedent = P.serie(c.id);
   const bloc = el("div", "bu-bloc");
   const l = el("div", "bu-l");
@@ -3267,6 +3310,30 @@ function ligneBudget(c, A, P, jour, rythme, noms, aDessiner) {
   return bloc;
 }
 
+// Une entrée d'argent : reçu ce mois-ci / montant prévu (modifiable)
+function ligneEntree(c, recu, prevu, moyenne) {
+  const l = el("div", "bu-l");
+  const nom = el("div", "bu-nom");
+  nom.style.cursor = "default";
+  let etat, classe = "doux";
+  if (!prevu) etat = "Moyenne des 3 derniers mois : " + euros0(moyenne);
+  else if (recu >= prevu) { etat = recu > prevu ? "Reçu " + euros0(recu - prevu) + " de plus que prévu" : "Tout est arrivé"; classe = "pos"; }
+  else etat = "Encore " + euros0(prevu - recu) + " attendus";
+  nom.append(el("div", "n sans-fleche", c.nom), el("div", "etat " + classe, etat));
+  const barre = el("div", prevu ? "bu-barre" : "");
+  if (prevu) {
+    const rempli = el("span", "rempli");
+    rempli.style.width = Math.min(100, recu / prevu * 100).toFixed(1) + "%";
+    rempli.style.background = c.couleur;
+    barre.append(rempli);
+    barre.title = Math.round(recu / prevu * 100) + " % reçu";
+  }
+  const m = el("div", "bu-m num");
+  m.append(el("span", "dep", euros0(recu)), el("span", "doux", " / "), champBudget(c, prevu, prevu ? 0 : moyenne));
+  l.append(rond(c.couleur, c.icone), nom, barre, el("div", "bu-spark"), m);
+  return l;
+}
+
 function ligneSansBudget(c, depense, moyenne) {
   const l = el("div", "bu-l");
   const nom = el("div", "bu-nom");
@@ -3281,10 +3348,11 @@ function ligneSansBudget(c, depense, moyenne) {
 // ----- « Où va ton argent » : revenus du mois -> dépenses, à venir, reste à vivre -----
 // Reste à vivre = entrées du mois (reçues + régulières attendues) − dépenses passées − dépenses régulières à venir.
 // Seules les transactions validées comptent, hors mouvements internes (épargne…).
-function afficherFlux(mois, enCours, jour, A, avec) {
-  // Solde net de chaque catégorie sur le mois : positif = entrée d'argent, négatif = dépense
+// Solde net de chaque catégorie sur un mois : positif = entrée d'argent, négatif = dépense.
+// À part : les transactions pas encore traitées (l'argent est parti, ou arrivé, quand même).
+function netMois(mois) {
   const net = new Map();
-  let recuATraiter = 0, aClasser = 0;   // transactions pas encore traitées : l'argent est parti (ou arrivé) quand même
+  let recuATraiter = 0, aClasser = 0;
   toutes.forEach((t) => {
     if (mb(t) !== mois || t.statut === "archive") return;
     if (t.statut === "a_traiter") { if (t.montant > 0) recuATraiter += t.montant; else aClasser -= t.montant; return; }
@@ -3292,6 +3360,12 @@ function afficherFlux(mois, enCours, jour, A, avec) {
     if (!x || x.sous.interne) return;
     net.set(x.cat.id, (net.get(x.cat.id) || 0) + t.montant);
   });
+  return { net, recuATraiter, aClasser };
+}
+let estEntree = (c) => c.id === "revenus";   // recalculé à chaque affichage des budgets
+
+function afficherFlux(mois, enCours, jour, A, avec, N) {
+  const { net, recuATraiter, aClasser } = N;
   const recu = [...net.values()].reduce((s, v) => s + Math.max(0, v), 0) + recuATraiter;
   const postes = categories.map((c) => ({ c, v: Math.max(0, -(net.get(c.id) || 0)) }))
     .filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
@@ -3300,7 +3374,12 @@ function afficherFlux(mois, enCours, jour, A, avec) {
   // Opérations régulières pas encore passées (seulement pour le mois en cours)
   const reg = enCours ? regulieresAVenir(toutes, mois, mb, estInterne, decalerMois) : { depenses: [], entrees: [] };
   const aVenir = reg.depenses.reduce((s, x) => s + x.montant, 0);
-  const attendu = reg.entrees.reduce((s, x) => s + x.montant, 0);
+  // Entrées encore attendues : pour une catégorie avec un montant prévu, ce qui manque pour l'atteindre
+  // (moins les entrées pas encore classées, sûrement les mêmes) ; sinon, les entrées régulières pas encore arrivées.
+  const prevues = categories.filter((c) => estEntree(c) && B[c.id] > 0);
+  const manque = enCours ? Math.max(0, prevues.reduce((s, c) => s + Math.max(0, B[c.id] - Math.max(0, net.get(c.id) || 0)), 0) - recuATraiter) : 0;
+  reg.entrees = reg.entrees.filter((x) => !prevues.some((c) => c.id === indexSous.get(x.categorie)?.cat.id));
+  const attendu = manque + reg.entrees.reduce((s, x) => s + x.montant, 0);
   const entrees = recu + attendu;
   const reste = entrees - depense - aVenir;
   const nomMois = nomPeriode(mois, "mois", true);
@@ -3351,15 +3430,15 @@ function afficherFlux(mois, enCours, jour, A, avec) {
       el("div", "gros num" + (reste < 0 ? " neg" : ""), euros0(Math.abs(reste))));
   }
   const cote = el("div", "cote");
-  const dansBudgets = avec.reduce((s, c) => s + Math.max(0, budgets[c.id] - A.total(c.id)), 0);
-  const depassees = avec.filter((c) => A.total(c.id) > budgets[c.id]);
+  const dansBudgets = avec.reduce((s, c) => s + Math.max(0, B[c.id] - A.total(c.id)), 0);
+  const depassees = avec.filter((c) => A.total(c.id) > B[c.id]);
   if (avec.length) {
     const l1 = el("div");
     l1.append(document.createTextNode(enCours ? "dont " : ""), el("b", "num", euros0(dansBudgets)),
       document.createTextNode(enCours ? " encore dans tes budgets" : " non dépensés dans tes budgets"));
     cote.append(l1);
     if (depassees.length) {
-      const trop = depassees.reduce((s, c) => s + A.total(c.id) - budgets[c.id], 0);
+      const trop = depassees.reduce((s, c) => s + A.total(c.id) - B[c.id], 0);
       cote.append(el("div", "neg", depassees.length + " budget" + (depassees.length > 1 ? "s" : "") + " dépassé" +
         (depassees.length > 1 ? "s" : "") + " (+" + euros0(trop) + ")"));
     }
@@ -3377,7 +3456,8 @@ function afficherFlux(mois, enCours, jour, A, avec) {
   const liste = (xs) => { const u = el("ul"); xs.forEach((x) => u.append(el("li", "", x.libelle + " (" + nomCat(x.categorie) + ") : " + euros0(x.montant)))); return u; };
   const d = $("flux-detail");
   d.replaceChildren(el("p", "", "Entrées reçues ce mois-ci : " + euros0(recu) + " (salaires, remboursements, etc., hors épargne)."));
-  if (reg.entrees.length) d.append(el("p", "", "Entrées habituelles pas encore arrivées : " + euros0(attendu)), liste(reg.entrees));
+  if (manque) d.append(el("p", "", "Entrées prévues pas encore arrivées : " + euros0(manque) + " (montants fixés dans « Entrées d’argent »)."));
+  if (reg.entrees.length) d.append(el("p", "", "Entrées habituelles pas encore arrivées : " + euros0(attendu - manque)), liste(reg.entrees));
   d.append(el("p", "", "Dépenses déjà passées : " + euros0(depense) + "."));
   if (aClasser || recuATraiter) d.append(el("p", "", "Dont transactions encore à traiter : " + euros0(aClasser) + " de dépenses" +
     (recuATraiter ? " et " + euros0(recuATraiter) + " d’entrées" : "") + ". Elles comptent ici (l’argent est déjà parti), " +
@@ -3402,15 +3482,27 @@ function afficherBudgets() {
   const rythme = enCours ? (jour + 1) / A.n : null;
   const noms = { mois: capital(nomPeriode(mois, "mois", true)), prec: nomPeriode(decalerMois(mois, -1), "mois", true) };
 
-  const avec = categories.filter((c) => !toutInterne(c) && budgets[c.id] > 0);
-  const sans = categories.filter((c) => !toutInterne(c) && !(budgets[c.id] > 0));
-  const totalB = avec.reduce((s, c) => s + budgets[c.id], 0);
-  const totalD = avec.reduce((s, c) => s + A.total(c.id), 0);
-  const depassees = avec.filter((c) => A.total(c.id) > budgets[c.id]);
-  const montantDepasse = depassees.reduce((s, c) => s + A.total(c.id) - budgets[c.id], 0);
+  B = budgetsDuMois(budgets, mois);
+  const N = netMois(mois);
+  const derniers = [1, 2, 3].map((k) => netMois(decalerMois(mois, -k)));
+  estEntree = (c) => c.id === "revenus" || [N, ...derniers].reduce((s, M) => s + (M.net.get(c.id) || 0), 0) > 0;
+  const depensesCats = categories.filter((c) => !toutInterne(c) && !estEntree(c));
+  const avec = depensesCats.filter((c) => B[c.id] > 0);
+  const sans = depensesCats.filter((c) => !(B[c.id] > 0));
+  const totalB = avec.reduce((s, c) => s + B[c.id], 0);
 
   // « Où va ton argent » et reste à vivre
-  afficherFlux(mois, enCours, jour, A, avec);
+  afficherFlux(mois, enCours, jour, A, avec, N);
+
+  // Entrées d'argent prévues : reçu / prévu, modifiable comme un budget
+  const zoneE = $("bu-rev");
+  zoneE.replaceChildren();
+  categories.filter((c) => !toutInterne(c) && estEntree(c)).forEach((c) => {
+    const recu = Math.max(0, N.net.get(c.id) || 0);
+    const moyenne = Math.round(derniers.reduce((s, M) => s + Math.max(0, M.net.get(c.id) || 0), 0) / 3);
+    if (recu || moyenne || B[c.id]) zoneE.append(ligneEntree(c, recu, B[c.id] || 0, moyenne));
+  });
+  $("bu-rev-titre").hidden = !zoneE.children.length;
   $("bu-note").textContent = A.aTraiter
     ? euros0(A.aTraiter) + " de dépenses de ce mois sont encore à traiter : elles ne comptent dans aucun budget tant qu’elles ne sont pas classées."
     : "";
@@ -3429,7 +3521,7 @@ function afficherBudgets() {
   avec.forEach((c) => liste.append(ligneBudget(c, A, P, jour, rythme, noms, aDessiner)));
 
   // Catégories sans budget qui ont des dépenses
-  const derniersMois = [1, 2, 3].map((k) => analyserMois(decalerMois(mois, -k)));
+  const derniersMois = [1, 2, 3].map((k) => analyserMois(decalerMois(mois, -k)));   // (dépenses seulement)
   const zone = $("bu-sans");
   zone.replaceChildren();
   sans.forEach((c) => {
@@ -5681,7 +5773,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-26.1";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-26.2";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
