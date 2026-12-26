@@ -490,6 +490,27 @@
   .flux-barre .avenir { background: repeating-linear-gradient(-45deg, var(--pale) 0 2px, transparent 2px 5px); }
   .flux-barre .reste { flex: 1 1 auto; background: color-mix(in srgb, var(--accent) 24%, transparent); }
   .flux-barre .depasse { background: repeating-linear-gradient(-45deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 55%, transparent) 3px 6px); }
+  .flux { position: relative; }
+  .flux-barre > span[data-cat] { cursor: pointer; transition: opacity .15s; }
+  .flux-barre.survol > span { opacity: .35; }
+  .flux-barre.survol > span.actif { opacity: 1; }
+  /* Infobulle : top 5 des dépenses de la tranche survolée */
+  .flux-bulle { position: absolute; z-index: 30; top: 74px; width: 300px; max-width: calc(100% - 8px); padding: 10px 12px;
+    background: color-mix(in srgb, var(--surface) 98%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
+    border: 1px solid var(--trait); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.08);
+    font-size: 12px; line-height: 1.3; }
+  .flux-bulle .b-tete { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 13px; }
+  .flux-bulle .b-tete .pastille { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .flux-bulle .b-sous { color: var(--pale); font-size: 11px; margin: 2px 0 6px; }
+  .flux-bulle .b-op { padding: 3px 0; }
+  .flux-bulle .b-op .l { display: flex; justify-content: space-between; gap: 8px; }
+  .flux-bulle .b-op .l > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .flux-bulle .b-op b { font-weight: 600; }
+  .flux-bulle .b-op i { font-style: normal; color: var(--pale); }
+  .flux-bulle .b-op .m { font-weight: 600; white-space: nowrap; }
+  .flux-bulle .b-part { height: 3px; border-radius: 2px; background: var(--survol-fort, rgba(118,118,128,.14)); margin-top: 3px; }
+  .flux-bulle .b-part > span { display: block; height: 3px; border-radius: 2px; }
+  .flux-bulle .lien { margin-top: 6px; padding: 6px 0; min-height: 32px; font-weight: 600; color: var(--accent); text-decoration: none; }
   .flux-pied { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--doux); }
   .flux-pied b { color: var(--accent); }
   .flux-pied b.neg { color: var(--danger); }
@@ -514,6 +535,8 @@
   .bu-nom .etat { font-size: 12px; }
   .bu-barre { position: relative; height: 8px; border-radius: 4px; background: var(--survol-fort); }
   .bu-barre .rempli { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+  .bu-barre .trop { position: absolute; right: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0;
+    background: repeating-linear-gradient(-45deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 45%, var(--surface)) 3px 6px); }
   .bu-barre .rythme { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--encre); opacity: .5; border-radius: 1px; }
   .bu-m { text-align: right; white-space: nowrap; }
   .bu-m .dep { font-weight: 600; }
@@ -1105,6 +1128,7 @@
     <section class="flux" id="bu-flux" aria-labelledby="flux-titre">
       <h2 class="flux-titre" id="flux-titre"></h2>
       <div class="flux-barre" id="flux-barre" role="img"></div>
+      <div class="flux-bulle" id="flux-bulle" role="tooltip" hidden></div>
       <div class="flux-pied num" id="flux-pied"></div>
       <div class="flux-carte" id="flux-carte"></div>
       <div class="legende flux-leg" id="flux-leg"></div>
@@ -3280,11 +3304,19 @@ function ligneBudget(c, A, P, jour, rythme, noms, aDessiner) {
   const barre = el("div", "bu-barre");
   const rempli = el("span", "rempli");
   rempli.style.width = Math.min(100, part * 100).toFixed(1) + "%";
-  rempli.style.background = depense > budget ? "var(--danger)" : c.couleur;
+  rempli.style.background = c.couleur;
   barre.append(rempli);
+  // Au-delà du budget : la barre représente tout le dépensé, la part en trop est hachurée
+  const echelle = depense > budget ? budget / depense : 1;
+  if (depense > budget) {
+    const trop = el("span", "trop");
+    trop.style.width = ((1 - echelle) * 100).toFixed(1) + "%";
+    trop.title = "Au-dessus du budget : " + euros0(depense - budget);
+    barre.append(trop);
+  }
   if (rythme !== null) {
     const repere = el("span", "rythme");
-    repere.style.left = (rythme * 100).toFixed(1) + "%";
+    repere.style.left = (rythme * echelle * 100).toFixed(1) + "%";
     repere.title = "Où tu devrais en être aujourd’hui pour tenir le budget";
     barre.append(repere);
   }
@@ -3364,6 +3396,88 @@ function netMois(mois) {
 }
 let estEntree = (c) => c.id === "revenus";   // recalculé à chaque affichage des budgets
 
+// Libellé lisible pour l'infobulle : sans dates, numéro de carte ni mots techniques
+// ex. "MONOPRIX PARIS 19/11 CARTE X4821" -> "Monoprix Paris"
+function libelleCourt(libelle) {
+  const l = libelle.replace(/\b\d{2}\/\d{2}(\/\d{2,4})?\b/g, " ").replace(/\bCARTE\s+X?\d+\b/gi, " ")
+    .replace(/\b(PRLV|SEPA|CB|VIR|INST|PAIEMENT|PAR)\b/gi, " ").replace(/\s+/g, " ").trim() || libelle;
+  return l.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+}
+
+// ----- Infobulle de la barre : top 5 des dépenses d'une catégorie -----
+// Souris : au survol (on peut entrer dans la bulle pour cliquer le lien). Doigt : un appui ouvre, un autre ferme.
+function brancherBulle(barre, mois, A, totaux) {
+  const bulle = $("flux-bulle");
+  bulle.hidden = true;
+  barre.classList.remove("survol");
+  let minuteur = null;
+  const fermer = () => { bulle.hidden = true; barre.classList.remove("survol"); barre.querySelectorAll(".actif").forEach((x) => x.classList.remove("actif")); };
+  const ouvrir = (m) => {
+    clearTimeout(minuteur);
+    const id = m.dataset.cat, c = categories.find((x) => x.id === id);
+    if (!c) return;
+    const ops = toutes.filter((t) => t.statut === "validee" && mb(t) === mois && t.montant < 0 &&
+      indexSous.get(t.categorie)?.cat.id === id && !indexSous.get(t.categorie).sous.interne)
+      .sort((a, b) => a.montant - b.montant);
+    const total = totaux[id] || 0;
+    const top = ops.slice(0, 5), partTop = top.reduce((s, t) => s - t.montant, 0);
+    const tete = el("div", "b-tete");
+    const nom = el("span");
+    const past = el("span", "pastille"); past.style.background = c.couleur;
+    nom.append(past, document.createTextNode(c.nom));
+    tete.append(nom, el("span", "num", euros0(total)));
+    const sous = el("div", "b-sous", ops.length + " opération" + (ops.length > 1 ? "s" : "") +
+      (ops.length > 5 && total ? " · top 5 = " + Math.round(partTop / total * 100) + " % de la catégorie" : "") +
+      (B[id] ? " · budget " + euros0(B[id]) : ""));
+    const lignes = top.map((t) => {
+      const d = el("div", "b-op"), l = el("div", "l"), g = el("span");
+      g.append(el("b", "", libelleCourt(t.libelle)), el("i", "", " · " + dateCourte(t.date) + " · " + (indexSous.get(t.categorie)?.sous.nom || "")));
+      l.append(g, el("span", "m num", montantTexte(-t.montant)));
+      const part = el("div", "b-part"), r = el("span");
+      r.style.width = (total ? Math.min(100, -t.montant / total * 100) : 0).toFixed(0) + "%";
+      r.style.background = c.couleur;
+      part.append(r);
+      d.append(l, part);
+      return d;
+    });
+    const lien = el("button", "lien", "Voir les " + ops.length + " opération" + (ops.length > 1 ? "s" : "") + " ›");
+    lien.type = "button";
+    lien.addEventListener("click", () => {
+      fermer();
+      ouvrirOnglet("liste");
+      $("f-compte").value = "tous"; $("f-cat").value = "cat:" + id; $("f-type").value = "tous"; $("f-texte").value = "";
+      $("f-du").value = A.debut; $("f-au").value = A.fin;
+      appliquerFiltres();
+    });
+    bulle.replaceChildren(tete, sous, ...lignes, ...(ops.length ? [lien] : [el("div", "b-sous", "Rien de validé pour l’instant.")]));
+    // Placement sous la tranche, sans dépasser du bloc
+    barre.classList.add("survol");
+    barre.querySelectorAll(".actif").forEach((x) => x.classList.remove("actif"));
+    m.classList.add("actif");
+    bulle.hidden = false;
+    const zone = $("bu-flux").getBoundingClientRect(), r = m.getBoundingClientRect();
+    const larg = bulle.offsetWidth;
+    const x = Math.max(0, Math.min(zone.width - larg, r.left - zone.left + r.width / 2 - larg / 2));
+    bulle.style.left = x + "px";
+    bulle.style.top = (r.bottom - zone.top + 8) + "px";
+  };
+  barre.querySelectorAll("span[data-cat]").forEach((m) => {
+    m.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") ouvrir(m); });
+    m.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") minuteur = setTimeout(fermer, 250); });
+    m.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!bulle.hidden && m.classList.contains("actif") && e.pointerType !== "mouse") fermer(); else ouvrir(m);
+    });
+  });
+  bulle.onpointerenter = () => clearTimeout(minuteur);
+  bulle.onpointerleave = (e) => { if (e.pointerType === "mouse") minuteur = setTimeout(fermer, 250); };
+  if (!brancherBulle.global) {
+    brancherBulle.global = true;
+    document.addEventListener("click", (e) => { const b = $("flux-bulle"); if (!b.hidden && !b.contains(e.target)) { b.hidden = true; const fb = $("flux-barre"); fb.classList.remove("survol"); fb.querySelectorAll(".actif").forEach((x) => x.classList.remove("actif")); } });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("flux-bulle").hidden = true; });
+  }
+}
+
 function afficherFlux(mois, enCours, jour, A, avec, N) {
   const { net, recuATraiter, aClasser } = N;
   const recu = [...net.values()].reduce((s, v) => s + Math.max(0, v), 0) + recuATraiter;
@@ -3389,21 +3503,22 @@ function afficherFlux(mois, enCours, jour, A, avec, N) {
   // La barre : chaque catégorie de dépense, puis l'à venir hachuré, puis le reste en vert (ou le dépassement)
   const base = Math.max(entrees, depense + aVenir, 1);
   const barre = $("flux-barre");
-  const morceau = (classe, v, titre, couleur) => {
+  const morceau = (classe, v, titre, couleur, idCat) => {
     const m = el("span", classe);
+    if (idCat) m.dataset.cat = idCat; else m.title = titre;
     m.style.width = (v / base * 100).toFixed(2) + "%";
     if (couleur) m.style.background = couleur;
-    m.title = titre;
     return m;
   };
   const grands = postes.filter((p) => p.v / base >= 0.015), petits = postes.filter((p) => p.v / base < 0.015);
-  const morceaux = grands.map((p) => morceau("", p.v, p.c.nom + " : " + euros0(p.v), p.c.couleur));
+  const morceaux = grands.map((p) => morceau("", p.v, p.c.nom + " : " + euros0(p.v), p.c.couleur, p.c.id));
   const vPetits = petits.reduce((s, p) => s + p.v, 0);
   if (vPetits) morceaux.push(morceau("", vPetits, "Autres : " + euros0(vPetits), "var(--pale)"));
   if (aClasser) morceaux.push(morceau("aclasser", aClasser, "À classer : " + euros0(aClasser)));
   if (aVenir) morceaux.push(morceau("avenir", aVenir, "À venir : " + euros0(aVenir)));
   if (reste > 0) { const r = el("span", "reste"); r.title = "Reste à vivre : " + euros0(reste); morceaux.push(r); }
   barre.replaceChildren(...morceaux);
+  brancherBulle(barre, mois, A, Object.fromEntries(postes.map((p) => [p.c.id, p.v])));
   barre.setAttribute("aria-label", "Entrées " + euros0(entrees) + ", dépensé " + euros0(depense) +
     (aVenir ? ", à venir " + euros0(aVenir) : "") + (reste >= 0 ? ", reste " + euros0(reste) : ", dépassement " + euros0(-reste)));
 
@@ -5773,7 +5888,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-26.2";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-26.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
