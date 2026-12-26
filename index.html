@@ -184,6 +184,15 @@
   table { width: 100%; border-collapse: collapse; }
   th, td { padding: 5px 10px; border-bottom: 1px solid var(--trait); text-align: left; white-space: nowrap; }
   th { font-size: 12px; font-weight: 500; color: var(--doux); background: var(--surface); }
+  /* En-têtes cliquables pour trier (Transactions) */
+  .tri-b { font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+  .tri-b:hover { color: var(--encre); }
+  .tri-b::after { content: "↕"; font-size: 10px; opacity: 0; }
+  th:hover .tri-b::after { opacity: .4; }
+  th[aria-sort=ascending] .tri-b, th[aria-sort=descending] .tri-b { color: var(--accent); font-weight: 600; }
+  th[aria-sort=ascending] .tri-b::after { content: "▲"; opacity: 1; }
+  th[aria-sort=descending] .tri-b::after { content: "▼"; opacity: 1; }
+  .tri-mobile { display: none; }
   tbody tr:hover { background: var(--survol); }
   tbody tr:last-child td { border-bottom: 0; }
   td.lib { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
@@ -889,6 +898,7 @@
     #o-liste .bloc { border: 0; }
     #o-liste table, #o-liste tbody, #o-liste td { display: block; }
     #o-liste thead { display: none; }
+    .filtres .tri-mobile { display: block; }
     #o-liste tbody tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 4px 10px; align-items: center;
                         padding: 12px 0; border-bottom: 1px solid var(--trait); }
     #o-liste tbody tr:hover { background: none; }
@@ -1229,13 +1239,21 @@
       </select>
       <input type="date" id="f-du" aria-label="Du" title="Du">
       <input type="date" id="f-au" aria-label="Au" title="Au">
+      <select id="f-tri" class="tri-mobile" aria-label="Trier">
+        <option value="date:-1">Trier : plus récentes</option>
+        <option value="date:1">Trier : plus anciennes</option>
+        <option value="montant:1">Trier : plus grosses dépenses</option>
+        <option value="montant:-1">Trier : plus grosses entrées</option>
+        <option value="libelle:1">Trier : libellé A → Z</option>
+        <option value="categorie:1">Trier : catégorie A → Z</option>
+      </select>
       <button class="btn" id="f-reset">Effacer</button>
     </div>
     <p class="resume num" id="resume"></p>
     <div class="bloc defile">
       <table>
         <thead>
-          <tr><th class="sel-th"><input type="checkbox" class="sel-case" id="sel-tout-liste" aria-label="Tout sélectionner"></th><th>Date</th><th>Libellé</th><th>Catégorie</th><th>Mois</th><th class="droite">Montant</th><th class="droite col-s">Solde</th><th></th></tr>
+          <tr><th class="sel-th"><input type="checkbox" class="sel-case" id="sel-tout-liste" aria-label="Tout sélectionner"></th><th data-tri="date" aria-sort="descending"><button type="button" class="tri-b">Date</button></th><th data-tri="libelle"><button type="button" class="tri-b">Libellé</button></th><th data-tri="categorie"><button type="button" class="tri-b">Catégorie</button></th><th data-tri="mois"><button type="button" class="tri-b">Mois</button></th><th class="droite" data-tri="montant"><button type="button" class="tri-b">Montant</button></th><th class="droite col-s" data-tri="solde"><button type="button" class="tri-b">Solde</button></th><th></th></tr>
         </thead>
         <tbody id="corps"></tbody>
       </table>
@@ -3429,6 +3447,7 @@ function brancherBulle(barre, mois, A, totaux) {
     const sous = el("div", "b-sous", ops.length + " opération" + (ops.length > 1 ? "s" : "") +
       (ops.length > 5 && total ? " · top 5 = " + Math.round(partTop / total * 100) + " % de la catégorie" : "") +
       (B[id] ? " · budget " + euros0(B[id]) : ""));
+    if (B[id] > 0 && total > B[id]) sous.append(el("span", "neg", " · " + euros0(total - B[id]) + " hors budget (hachuré)"));
     const lignes = top.map((t) => {
       const d = el("div", "b-op"), l = el("div", "l"), g = el("span");
       g.append(el("b", "", libelleCourt(t.libelle)), el("i", "", " · " + dateCourte(t.date) + " · " + (indexSous.get(t.categorie)?.sous.nom || "")));
@@ -3508,6 +3527,15 @@ function afficherFlux(mois, enCours, jour, A, avec, N) {
     if (idCat) m.dataset.cat = idCat; else m.title = titre;
     m.style.width = (v / base * 100).toFixed(2) + "%";
     if (couleur) m.style.background = couleur;
+    // Part au-delà du budget de la catégorie : hachurée dans sa couleur, après un fin trait blanc
+    const budget = idCat ? B[idCat] : 0;
+    if (budget > 0 && v > budget) {
+      const x = (budget / v * 100).toFixed(1);
+      const pale = "color-mix(in srgb, " + couleur + " 30%, var(--surface))";
+      m.style.background = "linear-gradient(90deg, " + couleur + " 0 " + x + "%, var(--surface) " + x + "% calc(" + x + "% + 2px), transparent calc(" + x + "% + 2px)), " +
+        "repeating-linear-gradient(-45deg, " + couleur + " 0 3px, " + pale + " 3px 6px)";
+      m.classList.add("hors-budget");
+    }
     return m;
   };
   const grands = postes.filter((p) => p.v / base >= 0.015), petits = postes.filter((p) => p.v / base < 0.015);
@@ -3708,6 +3736,7 @@ function appliquerFiltres() {
     (!au || l.date <= au) &&
     (type === "tous" || (type === "debits" ? l.montant < 0 : l.montant > 0))
   );
+  trierFiltrees();
   nbAffichees = 0;
   $("corps").replaceChildren();
   lignesSel.liste = [];
@@ -3721,6 +3750,50 @@ function appliquerFiltres() {
   $("vide").hidden = filtrees.length > 0;
   $("vide").textContent = toutes.length ? "Aucune transaction ne correspond à ces filtres." : "Aucune transaction importée.";
 }
+
+// ----- Tri de la liste : clic sur un en-tête (ordinateur) ou menu « Trier » (iPhone) -----
+// sens 1 = croissant, -1 = décroissant. Par défaut : plus récentes d'abord (ordre de « toutes »).
+const tri = { col: "date", sens: -1 };
+const comparerTexte = new Intl.Collator("fr", { sensitivity: "base", numeric: true }).compare;
+function trierFiltrees() {
+  const { col, sens } = tri;
+  if (col === "date") { if (sens === 1) filtrees.reverse(); return; }   // « toutes » est déjà du plus récent au plus ancien
+  const cle = {
+    libelle: (t) => t.libelle,
+    categorie: (t) => (t.statut === "validee" && indexSous.has(t.categorie) ? indexSous.get(t.categorie).sous.nom : "\uffff"),
+    mois: (t) => mb(t),
+    montant: (t) => t.montant,
+    solde: (t) => (t.solde === null ? -Infinity : t.solde),
+  }[col];
+  const rang = new Map(filtrees.map((t, i) => [t, i]));   // à égalité, on garde l'ordre des dates
+  filtrees.sort((a, b) => {
+    const x = cle(a), y = cle(b);
+    const c = typeof x === "string" ? comparerTexte(x, y) : x - y;
+    return c ? c * sens : rang.get(a) - rang.get(b);
+  });
+}
+function majEnTetesTri() {
+  document.querySelectorAll("#o-liste th[data-tri]").forEach((th) => {
+    if (th.dataset.tri === tri.col) th.setAttribute("aria-sort", tri.sens === 1 ? "ascending" : "descending");
+    else th.removeAttribute("aria-sort");
+  });
+  const v = tri.col + ":" + tri.sens, s = $("f-tri");
+  s.value = [...s.options].some((o) => o.value === v) ? v : "";
+}
+document.querySelectorAll("#o-liste th[data-tri] .tri-b").forEach((b) => b.addEventListener("click", () => {
+  const col = b.parentElement.dataset.tri;
+  // 1er clic : sens le plus utile (dates et soldes récents/grands d'abord, textes A → Z, montants : plus grosses dépenses)
+  if (tri.col === col) tri.sens = -tri.sens;
+  else { tri.col = col; tri.sens = col === "date" || col === "mois" || col === "solde" ? -1 : 1; }
+  majEnTetesTri();
+  appliquerFiltres();
+}));
+$("f-tri").addEventListener("change", () => {
+  const [col, sens] = $("f-tri").value.split(":");
+  tri.col = col; tri.sens = +sens;
+  majEnTetesTri();
+  appliquerFiltres();
+});
 
 function ajouterLignes() {
   const corps = $("corps");
@@ -5888,7 +5961,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-26.3";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-26.4";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
