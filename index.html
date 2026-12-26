@@ -478,10 +478,34 @@
   .mois-nav { display: flex; align-items: center; gap: 2px; }
   .mois-nav span { min-width: 130px; text-align: center; font-weight: 600; }
   .mois-nav .btn-ico:disabled { opacity: .3; cursor: default; }
-  #bu-kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 14px 0 4px; }
   .kpi .val.neg, .neg { color: var(--danger); }
   .alerte-t { color: var(--orange); }
   #bu-note { margin: 4px 0 8px; min-height: 1em; }
+  /* ----- Budgets : « Où va ton argent » ----- */
+  .flux { margin: 14px 0 6px; display: flex; flex-direction: column; gap: 8px; }
+  .flux-titre { margin: 0; font-size: 13px; font-weight: 600; color: var(--doux); letter-spacing: .02em; text-transform: uppercase; }
+  .flux-barre { display: flex; gap: 2px; height: 34px; border-radius: 10px; overflow: hidden; background: var(--survol); }
+  .flux-barre > span { flex: none; min-width: 3px; }
+  .flux-barre .aclasser { background: #c9c9c4; }
+  .flux-barre .avenir { background: repeating-linear-gradient(-45deg, var(--pale) 0 2px, transparent 2px 5px); }
+  .flux-barre .reste { flex: 1 1 auto; background: color-mix(in srgb, var(--accent) 24%, transparent); }
+  .flux-barre .depasse { background: repeating-linear-gradient(-45deg, var(--danger) 0 3px, color-mix(in srgb, var(--danger) 55%, transparent) 3px 6px); }
+  .flux-pied { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--doux); }
+  .flux-pied b { color: var(--accent); }
+  .flux-pied b.neg { color: var(--danger); }
+  .flux-carte { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    background: var(--survol); border-radius: 16px; padding: 12px 16px; }
+  .flux-carte > div:first-child { flex: none; }
+  .flux-carte .lab { font-size: 13px; color: var(--doux); white-space: nowrap; }
+  .flux-carte .gros { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+  .flux-carte .gros small { font-size: 15px; font-weight: 500; color: var(--doux); letter-spacing: 0; }
+  .flux-carte .cote { text-align: right; font-size: 12.5px; min-width: 0; color: var(--doux); line-height: 1.5; }
+  .flux-carte .cote b { color: var(--encre); }
+  .flux-leg { font-size: 12px; }
+  .flux-calcul { font-size: 12.5px; color: var(--doux); }
+  .flux-calcul summary { cursor: pointer; padding: 6px 0; min-height: 32px; color: var(--accent); }
+  .flux-calcul p { margin: 4px 0; }
+  .flux-calcul ul { margin: 2px 0 6px; padding-left: 18px; }
   .bu-l { display: grid; grid-template-columns: 24px minmax(130px, 220px) minmax(80px, 1fr) 170px 96px; align-items: center;
           gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--trait); }
   .bu-l:last-child { border-bottom: 0; }
@@ -866,7 +890,8 @@
     .bandeau .lien { padding: 8px 4px; }
     /* Budgets, analyse, catégories */
     .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-    #bu-kpis { grid-template-columns: 1fr 1fr; }
+    .flux-carte .gros { font-size: 28px; }
+    .flux-calcul summary { min-height: 44px; display: flex; align-items: center; }
     .kpi { padding: 8px 10px; }
     .kpi .lab { font-size: 12px; }
     .kpi .val { font-size: 17px; }
@@ -1076,7 +1101,15 @@
       <span class="doux num" id="bu-periode"></span>
       <span class="aide droite-t">Clique sur un montant pour le modifier, sur une catégorie pour voir sa tendance.</span>
     </header>
-    <div class="kpis" id="bu-kpis"></div>
+    <!-- Où va ton argent : revenus du mois découpés en dépenses, à venir et reste à vivre -->
+    <section class="flux" id="bu-flux" aria-labelledby="flux-titre">
+      <h2 class="flux-titre" id="flux-titre"></h2>
+      <div class="flux-barre" id="flux-barre" role="img"></div>
+      <div class="flux-pied num" id="flux-pied"></div>
+      <div class="flux-carte" id="flux-carte"></div>
+      <div class="legende flux-leg" id="flux-leg"></div>
+      <details class="flux-calcul" id="flux-calcul"><summary>Comment c’est calculé</summary><div id="flux-detail"></div></details>
+    </section>
     <p class="aide" id="bu-note"></p>
     <div class="bu-total">
       <div class="carte-tete"><h3>Dépenses cumulées des catégories avec budget</h3><div class="legende" id="bu-leg-total"></div></div>
@@ -2208,6 +2241,44 @@ function analyserClasseur(feuilles) {
   }
   return { transactions, categories, debutInbox, budgets, jourBascule, horodatages };
 }
+
+// ----- Opérations régulières pas encore passées ce mois-ci (pour le « reste à vivre ») -----
+// Une opération est « régulière » si le même commerçant (libellé résumé, même sens) est passé
+// les DEUX mois précédents. Si elle n'est pas encore passée ce mois-ci, on l'attend pour le montant
+// du mois dernier. Il faut UNE seule opération par mois et des montants proches (écart ≤ 15 % ou 3 €),
+// pour écarter les courses ou restaurants fréquentés tous les mois. Ex. : un abonnement à 13 € prélevé en octobre et en novembre, pas encore vu
+// en décembre -> 13 € « à venir ». Les transactions encore à traiter comptent aussi pour repérer
+// ce qui est déjà passé ; un commerçant classé une seule fois en mouvement interne est ignoré.
+//   transactions : toutes ; mois : "AAAA-MM" ; moisDe(t) : mois budgétaire de t ;
+//   interne(t) : vrai pour un mouvement interne ; decaler(mois, k) : mois décalé de k.
+// Renvoie { depenses: [...], entrees: [...] }, chaque élément { cle, libelle, categorie, montant } (centimes, positif).
+function regulieresAVenir(transactions, mois, moisDe, interne, decaler) {
+  const m1 = decaler(mois, -1), m2 = decaler(mois, -2);
+  const parMois = { [mois]: new Map(), [m1]: new Map(), [m2]: new Map() };
+  const internes = new Set();
+  transactions.forEach((t) => {
+    if (t.statut === "archive" || !t.montant) return;
+    const tab = parMois[moisDe(t)];
+    if (!tab) return;
+    const cle = (t.montant < 0 ? "-" : "+") + "|" + cleLibelle(t.libelle);
+    if (interne(t)) internes.add(cle);
+    const x = tab.get(cle) || { cle, libelle: t.libelle, categorie: "", montant: 0, fois: 0, signe: t.montant < 0 ? -1 : 1 };
+    x.montant += Math.abs(t.montant);
+    x.fois += 1;
+    if (t.categorie) x.categorie = t.categorie;
+    tab.set(cle, x);
+  });
+  const depenses = [], entrees = [];
+  parMois[m1].forEach((x, cle) => {
+    const y = parMois[m2].get(cle);
+    if (internes.has(cle) || !y || parMois[mois].has(cle) || x.fois !== 1 || y.fois !== 1) return;
+    if (Math.abs(x.montant - y.montant) > Math.max(300, 0.15 * Math.max(x.montant, y.montant))) return;
+    const categorie = x.categorie || y.categorie;
+    (x.signe < 0 ? depenses : entrees).push({ cle, libelle: x.libelle, categorie, montant: x.montant });
+  });
+  const tri = (a, b) => b.montant - a.montant;
+  return { depenses: depenses.sort(tri), entrees: entrees.sort(tri) };
+}
 // <</PUR>>
 
 /* =====================================================================
@@ -3207,6 +3278,114 @@ function ligneSansBudget(c, depense, moyenne) {
   return l;
 }
 
+// ----- « Où va ton argent » : revenus du mois -> dépenses, à venir, reste à vivre -----
+// Reste à vivre = entrées du mois (reçues + régulières attendues) − dépenses passées − dépenses régulières à venir.
+// Seules les transactions validées comptent, hors mouvements internes (épargne…).
+function afficherFlux(mois, enCours, jour, A, avec) {
+  // Solde net de chaque catégorie sur le mois : positif = entrée d'argent, négatif = dépense
+  const net = new Map();
+  let recuATraiter = 0, aClasser = 0;   // transactions pas encore traitées : l'argent est parti (ou arrivé) quand même
+  toutes.forEach((t) => {
+    if (mb(t) !== mois || t.statut === "archive") return;
+    if (t.statut === "a_traiter") { if (t.montant > 0) recuATraiter += t.montant; else aClasser -= t.montant; return; }
+    const x = indexSous.get(t.categorie);
+    if (!x || x.sous.interne) return;
+    net.set(x.cat.id, (net.get(x.cat.id) || 0) + t.montant);
+  });
+  const recu = [...net.values()].reduce((s, v) => s + Math.max(0, v), 0) + recuATraiter;
+  const postes = categories.map((c) => ({ c, v: Math.max(0, -(net.get(c.id) || 0)) }))
+    .filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
+  const depense = postes.reduce((s, p) => s + p.v, 0) + aClasser;
+
+  // Opérations régulières pas encore passées (seulement pour le mois en cours)
+  const reg = enCours ? regulieresAVenir(toutes, mois, mb, estInterne, decalerMois) : { depenses: [], entrees: [] };
+  const aVenir = reg.depenses.reduce((s, x) => s + x.montant, 0);
+  const attendu = reg.entrees.reduce((s, x) => s + x.montant, 0);
+  const entrees = recu + attendu;
+  const reste = entrees - depense - aVenir;
+  const nomMois = nomPeriode(mois, "mois", true);
+
+  $("flux-titre").textContent = (enCours ? "Où vont tes " : "Où sont allés tes ") + euros0(entrees) + " de " + nomMois;
+
+  // La barre : chaque catégorie de dépense, puis l'à venir hachuré, puis le reste en vert (ou le dépassement)
+  const base = Math.max(entrees, depense + aVenir, 1);
+  const barre = $("flux-barre");
+  const morceau = (classe, v, titre, couleur) => {
+    const m = el("span", classe);
+    m.style.width = (v / base * 100).toFixed(2) + "%";
+    if (couleur) m.style.background = couleur;
+    m.title = titre;
+    return m;
+  };
+  const grands = postes.filter((p) => p.v / base >= 0.015), petits = postes.filter((p) => p.v / base < 0.015);
+  const morceaux = grands.map((p) => morceau("", p.v, p.c.nom + " : " + euros0(p.v), p.c.couleur));
+  const vPetits = petits.reduce((s, p) => s + p.v, 0);
+  if (vPetits) morceaux.push(morceau("", vPetits, "Autres : " + euros0(vPetits), "var(--pale)"));
+  if (aClasser) morceaux.push(morceau("aclasser", aClasser, "À classer : " + euros0(aClasser)));
+  if (aVenir) morceaux.push(morceau("avenir", aVenir, "À venir : " + euros0(aVenir)));
+  if (reste > 0) { const r = el("span", "reste"); r.title = "Reste à vivre : " + euros0(reste); morceaux.push(r); }
+  barre.replaceChildren(...morceaux);
+  barre.setAttribute("aria-label", "Entrées " + euros0(entrees) + ", dépensé " + euros0(depense) +
+    (aVenir ? ", à venir " + euros0(aVenir) : "") + (reste >= 0 ? ", reste " + euros0(reste) : ", dépassement " + euros0(-reste)));
+
+  // Sous la barre
+  const pied = $("flux-pied");
+  pied.replaceChildren(el("span", "", "Dépensé " + euros0(depense)));
+  if (aVenir) pied.append(el("span", "", "À venir " + euros0(aVenir)));
+  const b = el("b", reste < 0 ? "neg" : "", (reste < 0 ? "Dépassement " : enCours ? "Reste à vivre " : "Il t’est resté ") + euros0(Math.abs(reste)));
+  const sp = el("span");
+  sp.append(b);
+  pied.append(sp);
+
+  // La carte : par jour (mois en cours) ou bilan (mois passé), et ce qui reste dans les budgets
+  const joursRestants = enCours ? A.n - 1 - jour : 0;
+  const carte = $("flux-carte");
+  const gauche = el("div");
+  if (enCours && joursRestants > 0 && reste > 0) {
+    const g = el("div", "gros num", euros0(Math.floor(reste / joursRestants)));
+    g.append(el("small", "", " / jour"));
+    gauche.append(el("div", "lab", "Tu peux encore dépenser"), g,
+      el("div", "lab", "pendant " + joursRestants + " jour" + (joursRestants > 1 ? "s" : "")));
+  } else {
+    gauche.append(el("div", "lab", reste < 0 ? "Dépenses au-delà des entrées" : enCours ? "Reste à vivre" : "Il t’est resté"),
+      el("div", "gros num" + (reste < 0 ? " neg" : ""), euros0(Math.abs(reste))));
+  }
+  const cote = el("div", "cote");
+  const dansBudgets = avec.reduce((s, c) => s + Math.max(0, budgets[c.id] - A.total(c.id)), 0);
+  const depassees = avec.filter((c) => A.total(c.id) > budgets[c.id]);
+  if (avec.length) {
+    const l1 = el("div");
+    l1.append(document.createTextNode(enCours ? "dont " : ""), el("b", "num", euros0(dansBudgets)),
+      document.createTextNode(enCours ? " encore dans tes budgets" : " non dépensés dans tes budgets"));
+    cote.append(l1);
+    if (depassees.length) {
+      const trop = depassees.reduce((s, c) => s + A.total(c.id) - budgets[c.id], 0);
+      cote.append(el("div", "neg", depassees.length + " budget" + (depassees.length > 1 ? "s" : "") + " dépassé" +
+        (depassees.length > 1 ? "s" : "") + " (+" + euros0(trop) + ")"));
+    }
+  }
+  carte.replaceChildren(gauche, cote);
+
+  // Légende des couleurs de la barre
+  const items = grands.map((p) => ({ nom: p.c.nom + " " + euros0(p.v), couleur: p.c.couleur }));
+  if (vPetits) items.push({ nom: "Autres " + euros0(vPetits), couleur: "var(--pale)" });
+  if (aClasser) items.push({ nom: "À classer " + euros0(aClasser), couleur: "#c9c9c4" });
+  legende($("flux-leg"), items);
+
+  // Le détail du calcul, pour pouvoir vérifier
+  const nomCat = (id) => indexSous.get(id)?.sous.nom || "";
+  const liste = (xs) => { const u = el("ul"); xs.forEach((x) => u.append(el("li", "", x.libelle + " (" + nomCat(x.categorie) + ") : " + euros0(x.montant)))); return u; };
+  const d = $("flux-detail");
+  d.replaceChildren(el("p", "", "Entrées reçues ce mois-ci : " + euros0(recu) + " (salaires, remboursements, etc., hors épargne)."));
+  if (reg.entrees.length) d.append(el("p", "", "Entrées habituelles pas encore arrivées : " + euros0(attendu)), liste(reg.entrees));
+  d.append(el("p", "", "Dépenses déjà passées : " + euros0(depense) + "."));
+  if (aClasser || recuATraiter) d.append(el("p", "", "Dont transactions encore à traiter : " + euros0(aClasser) + " de dépenses" +
+    (recuATraiter ? " et " + euros0(recuATraiter) + " d’entrées" : "") + ". Elles comptent ici (l’argent est déjà parti), " +
+    "mais pas dans les budgets tant qu’elles ne sont pas classées. Un virement vers ton livret compte comme une dépense tant qu’il n’est pas classé « Épargne »."));
+  if (reg.depenses.length) d.append(el("p", "", "Dépenses habituelles pas encore passées : " + euros0(aVenir) +
+    " (vues les deux mois précédents, pas encore ce mois-ci)"), liste(reg.depenses));
+}
+
 function afficherBudgets() {
   if ($("o-budgets").hidden) return;
   const courant = moisCourant();
@@ -3230,26 +3409,8 @@ function afficherBudgets() {
   const depassees = avec.filter((c) => A.total(c.id) > budgets[c.id]);
   const montantDepasse = depassees.reduce((s, c) => s + A.total(c.id) - budgets[c.id], 0);
 
-  // Chiffres clés : budget total, dépensé, reste ou dépassement, estimation
-  const carte = (lab, val, sous, classe) => {
-    const d = el("div", "kpi");
-    d.append(el("div", "lab", lab), el("div", "val num" + (classe ? " " + classe : ""), val));
-    if (sous) d.append(el("div", "delta" + (sous.classe ? " " + sous.classe : ""), sous.texte || sous));
-    return d;
-  };
-  const cartes = [
-    carte("Budget total", euros0(totalB), avec.length + " catégorie" + (avec.length > 1 ? "s" : "")),
-    carte("Dépensé", euros0(totalD), totalB ? Math.round(totalD / totalB * 100) + " % du budget" : ""),
-    carte(totalB >= totalD ? "Reste" : "Dépassement total", euros0(Math.abs(totalB - totalD)),
-      depassees.length ? { texte: depassees.length + " catégorie" + (depassees.length > 1 ? "s" : "") + " dépassée" +
-        (depassees.length > 1 ? "s" : "") + " (+" + euros0(montantDepasse) + ")", classe: "mal" } : "Aucune catégorie dépassée",
-      totalB >= totalD ? "" : "neg"),
-  ];
-  if (rythme !== null && rythme > 0.1 && totalB) {
-    const estimation = Math.round(totalD / rythme);
-    cartes.push(carte("Fin de mois estimée", euros0(estimation), "au rythme actuel", estimation > totalB ? "neg" : ""));
-  }
-  $("bu-kpis").replaceChildren(...cartes);
+  // « Où va ton argent » et reste à vivre
+  afficherFlux(mois, enCours, jour, A, avec);
   $("bu-note").textContent = A.aTraiter
     ? euros0(A.aTraiter) + " de dépenses de ce mois sont encore à traiter : elles ne comptent dans aucun budget tant qu’elles ne sont pas classées."
     : "";
@@ -5520,7 +5681,7 @@ $("regrouper").addEventListener("change", afficherInbox);
    Une nouvelle version publiée en ligne est téléchargée en attente,
    et n'est utilisée qu'après un clic sur « Mettre à jour ».
    ===================================================================== */
-const VERSION_APP = "2026-12-06.7";   // à changer à chaque publication, en même temps que VERSION dans sw.js
+const VERSION_APP = "2026-12-26.1";   // à changer à chaque publication, en même temps que VERSION dans sw.js
 $("version-app").textContent = VERSION_APP;
 let enregistrementSW = null;
 
